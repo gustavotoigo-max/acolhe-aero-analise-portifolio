@@ -3,11 +3,15 @@
 VIGIA DA ANAC: descobre se a ANAC publicou arquivo novo ou corrigido
 =====================================================================
 
-A ANAC regrava os arquivos com DATA nova quase todo dia, mesmo sem mudar o
-conteúdo. Por isso o vigia compara o TAMANHO de cada arquivo:
+Para cada arquivo, o vigia monta uma "assinatura" e compara com a guardada:
 
-    tamanho na ANAC  ==  tamanho guardado   ->  nada mudou
-    tamanho na ANAC  !=  tamanho guardado   ->  NOVIDADE (baixar de novo)
+    assinatura na ANAC  ==  guardada   ->  nada mudou
+    assinatura na ANAC  !=  guardada   ->  NOVIDADE (baixar de novo)
+
+    portal de dados abertos (VRA, consumidor, estatísticos, aeródromos):
+        assinatura = tamanho em bytes (a ANAC regrava a DATA quase todo dia
+        sem mudar o conteúdo, então a data não serve)
+    DataSAS (microdados, tarifas): assinatura = data + tamanho da tabela
 
 É usado em dois lugares:
     1. GitHub Actions (nuvem, todo dia às 6h de Brasília)
@@ -28,13 +32,14 @@ levantar_fontes()                 pergunta à ANAC o tamanho de cada arquivo
  |-- fontes_consumidor()          dadosconsumidor2025.csv (página "Index of")
  |-- fonte_por_cabecalho()        Dados Estatísticos e cadastro de aeródromos (HEAD)
  |-- fontes_datasas()             microdados BASICA/COMBINADA e tarifas (DataSAS)
+assinatura(fonte)                 o "RG" do arquivo: tamanho (portal) ou data+tamanho (DataSAS)
 comparar(fontes, referencia)      devolve a lista do que mudou
-tamanhos_no_pc(pasta_brutos)      tamanho dos arquivos que já estão no PC
+referencia_do_pc(...)             o que o PC já tem (estado salvo ou arquivos de dados/brutos)
 
 Cada fonte vira um dicionário assim:
     {"chave": "vra/2025/VRA_2025_01.csv",   <- caminho dentro de dados/brutos
      "base": "VRA", "data_anac": "11-Mar-2025 18:11",
-     "bytes": 12624287}                      <- ou "mb": 8.05 (DataSAS só dá em Mb)
+     "bytes": 12624287}                      <- DataSAS: "mb": 8.04 (só dá em Mb)
 """
 
 import argparse
@@ -53,7 +58,6 @@ import baixar_bases_anac as bb  # noqa: E402
 ANO = bb.ANO
 bb.TIMEOUT_SEGUNDOS = 30   # o vigia só lê páginas pequenas: não precisa esperar 3 min
 TENTATIVAS = 2
-TOLERANCIA_MB = 0.006   # o DataSAS arredonda o tamanho em 2 casas (Mb)
 URL_AERODROMOS = ("https://sistemas.anac.gov.br/dadosabertos/Aerodromos/Aer%C3%B3dromos%20P%C3%BAblicos/"
                   "Lista%20de%20aer%C3%B3dromos%20p%C3%BAblicos/AerodromosPublicos.csv")
 
@@ -142,7 +146,7 @@ def fontes_datasas(tema, base, escolher_pasta):
         mb = re.search(r"([\d.,]+)\s*Mb", texto, re.IGNORECASE)
         if not nome or not mb:
             continue
-        data = re.search(r"\d{1,2}/\d{1,2}/\d{4}[ \d:]*", texto)
+        data = re.search(r"\d{1,2}/\d{1,2}/\d{4} [\d:]{5,8}", texto)
         nome, data, mb = nome.group(0).upper(), (data.group(0).strip() if data else ""), mb.group(1)
         pasta = escolher_pasta(nome)
         if pasta is None:
@@ -190,26 +194,43 @@ def levantar_fontes():
 # ---------------------------------------------------------------------------
 # Comparação
 # ---------------------------------------------------------------------------
-def tamanhos_no_pc(pasta_brutos):
-    """{chave: bytes} dos arquivos que já estão em dados/brutos (para comparar no PC)."""
-    pasta_brutos = Path(pasta_brutos)
-    return {str(p.relative_to(pasta_brutos)).replace("\\", "/"): p.stat().st_size
-            for p in pasta_brutos.rglob("*") if p.is_file()}
-
-
-def mudou(fonte, bytes_guardado):
-    if bytes_guardado is None:
-        return True                       # arquivo que ainda não temos
+def assinatura(fonte):
+    """
+    O "RG" de um arquivo na ANAC, para saber se ele mudou.
+      portal de dados abertos: só o TAMANHO em bytes (a data muda todo dia sem
+                               o conteúdo mudar, então não serve)
+      DataSAS:                 DATA + TAMANHO da tabela (o tamanho vem em Mb
+                               arredondado, e nas tarifas é o do arquivo aberto,
+                               não o do ZIP baixado, então não dá para comparar
+                               com o arquivo do PC)
+    """
     if fonte.get("bytes") is not None:
-        return fonte["bytes"] != bytes_guardado
-    if fonte.get("mb") is not None:
-        return abs(fonte["mb"] - bytes_guardado / 1048576) > TOLERANCIA_MB
-    return False                          # a ANAC não informou tamanho: não dá para dizer
+        return str(fonte["bytes"])
+    return f"{fonte['data_anac']} | {fonte.get('mb')} Mb"
 
 
 def comparar(fontes, referencia):
-    """referencia = {chave: bytes}. Devolve as fontes que mudaram."""
-    return [f for f in fontes if mudou(f, referencia.get(f["chave"]))]
+    """referencia = {chave: assinatura}. Devolve as fontes novas ou que mudaram."""
+    return [f for f in fontes if referencia.get(f["chave"]) != assinatura(f)]
+
+
+def referencia_do_pc(fontes, pasta_brutos, estado_salvo):
+    """
+    Monta a referência do PC (o que ele já tem):
+      - o que já foi processado antes fica salvo em estado_salvo
+      - na 1ª vez, vale o tamanho dos arquivos em dados/brutos; para os do
+        DataSAS, se o arquivo existe, considera que está em dia
+    """
+    if estado_salvo:
+        return dict(estado_salvo)
+    pasta_brutos = Path(pasta_brutos)
+    referencia = {}
+    for f in fontes:
+        local = pasta_brutos / f["chave"]
+        if not local.exists():
+            continue
+        referencia[f["chave"]] = str(local.stat().st_size) if f.get("bytes") is not None else assinatura(f)
+    return referencia
 
 
 # ---------------------------------------------------------------------------
@@ -218,7 +239,6 @@ def comparar(fontes, referencia):
 def modo_estado(arquivo_estado):
     """
     Compara com o estado salvo no repositório e grava o novo.
-    No estado, "bytes" guarda o tamanho visto (DataSAS: Mb convertido para bytes).
     Sem novidade não grava nada. Com novidade grava o estado e o novidades.md
     ao lado (texto do aviso). Devolve o nº de novidades.
     """
@@ -242,7 +262,7 @@ def modo_estado(arquivo_estado):
         novidades = []
         print("Primeira vez: só guardo o levantamento como ponto de partida.")
     else:
-        referencia = {c: v["bytes"] for c, v in anterior["arquivos"].items()}
+        referencia = {c: v["assinatura"] for c, v in anterior["arquivos"].items()}
         novidades = comparar(fontes, referencia)
 
     linhas = [f"# Novidades na ANAC ({datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC)", ""]
@@ -267,7 +287,7 @@ def modo_estado(arquivo_estado):
     for f in fontes:
         if anterior is None or f in novidades:
             arquivos[f["chave"]] = {"base": f["base"], "data_anac": f["data_anac"],
-                                    "bytes": f.get("bytes") or round(f.get("mb", 0) * 1048576)}
+                                    "assinatura": assinatura(f)}
     agora = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     estado = {"atualizado_em": agora, "ano": ANO, "erros": erros,
               "ultima_novidade": agora if novidades else (anterior or {}).get("ultima_novidade"),
@@ -289,7 +309,7 @@ if __name__ == "__main__":
     else:
         pasta = args.brutos or (Path(__file__).resolve().parent / "dados" / "brutos")
         fontes, _ = levantar_fontes()
-        diferentes = comparar(fontes, tamanhos_no_pc(pasta))
+        diferentes = comparar(fontes, referencia_do_pc(fontes, pasta, None))
         print(f"\n{len(diferentes)} arquivo(s) diferente(s) do PC:")
         for f in diferentes:
             print(f"  {f['chave']}  (ANAC: {f['data_anac']})")
