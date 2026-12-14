@@ -1,0 +1,56 @@
+# ============================================================================
+# Vigia da ANAC - roda todo dia às 13h (horário de Brasília) na nuvem do GitHub
+#
+#   ANAC ──(tamanho de cada arquivo)──▶ vigia_anac.py ──▶ mudou algo?
+#                                                         ├─ não: termina
+#                                                         └─ sim: grava automacao/estado_fontes.json
+#                                                                 e abre um aviso (issue) no GitHub
+#
+# A carga no banco e o dashboard rodam no PC (atualizar_dados.py, pelo
+# Agendador de Tarefas do Windows), porque o MySQL não fica na internet.
+# ============================================================================
+name: Vigia da ANAC
+
+on:
+  schedule:
+    - cron: "0 16 * * *"     # 16:00 UTC = 13:00 em Brasília (antes da tarefa do PC, às 14h)
+  workflow_dispatch:          # botão "Run workflow" para rodar na hora
+
+permissions:
+  contents: write             # gravar o estado_fontes.json
+  issues: write               # abrir o aviso
+
+jobs:
+  vigiar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Perguntar à ANAC o tamanho de cada arquivo
+        id: vigia
+        run: python scripts/vigia_anac.py --estado automacao/estado_fontes.json
+
+      - name: Guardar o levantamento no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add automacao/
+          if git diff --cached --quiet; then
+            echo "Nada para guardar."
+          else
+            git commit -m "Vigia da ANAC: ${{ steps.vigia.outputs.novidades }} arquivo(s) novo(s)"
+            git push
+          fi
+
+      - name: Abrir aviso (issue) quando houver novidade
+        if: steps.vigia.outputs.novidades != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/issues \
+            -f title="ANAC publicou ${{ steps.vigia.outputs.novidades }} arquivo(s) novo(s)" \
+            -F body=@automacao/novidades.md
