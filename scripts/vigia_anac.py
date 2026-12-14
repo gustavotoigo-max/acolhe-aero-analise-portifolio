@@ -51,6 +51,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import baixar_bases_anac as bb  # noqa: E402
 
 ANO = bb.ANO
+bb.TIMEOUT_SEGUNDOS = 30   # o vigia só lê páginas pequenas: não precisa esperar 3 min
+TENTATIVAS = 2
 TOLERANCIA_MB = 0.006   # o DataSAS arredonda o tamanho em 2 casas (Mb)
 URL_AERODROMOS = ("https://sistemas.anac.gov.br/dadosabertos/Aerodromos/Aer%C3%B3dromos%20P%C3%BAblicos/"
                   "Lista%20de%20aer%C3%B3dromos%20p%C3%BAblicos/AerodromosPublicos.csv")
@@ -168,13 +170,16 @@ def levantar_fontes():
     ]
     fontes, erros = [], []
     for nome, funcao in tarefas:
-        try:
-            achadas = funcao()
-            print(f"  {nome}: {len(achadas)} arquivo(s)")
-            fontes += achadas
-        except Exception as erro:  # site fora do ar, página mudou etc.
-            print(f"  {nome}: ERRO ({erro})")
-            erros.append(f"{nome}: {erro}")
+        for tentativa in range(1, TENTATIVAS + 1):
+            try:
+                achadas = funcao()
+                print(f"  {nome}: {len(achadas)} arquivo(s)", flush=True)
+                fontes += achadas
+                break
+            except Exception as erro:  # site fora do ar, página mudou etc.
+                print(f"  {nome}: ERRO na tentativa {tentativa} ({erro})", flush=True)
+                if tentativa == TENTATIVAS:
+                    erros.append(f"{nome}: {erro}")
     return fontes, erros
 
 
@@ -217,8 +222,17 @@ def modo_estado(arquivo_estado):
     anterior = json.loads(arquivo_estado.read_text(encoding="utf-8")) if arquivo_estado.exists() else None
     fontes, erros = levantar_fontes()
     if not fontes:
-        print("Nenhuma fonte respondeu.")
-        sys.exit(1)
+        # Acontece às vezes: o site da ANAC não aceita conexão de alguns servidores
+        # do GitHub. Não é erro nosso; amanhã o vigia tenta de novo.
+        aviso = "A ANAC não respondeu hoje. Amanhã o vigia tenta de novo."
+        print(aviso)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                f.write(aviso + "\n")
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+                f.write("novidades=0\n")
+        return 0
 
     if anterior is None:
         novidades = []
