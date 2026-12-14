@@ -35,6 +35,7 @@ ABAS = [
     ("dashboard", "Dashboard", "dashboard/"),
     ("mapa", "Mapa do projeto", "apresentacao/mapa_projeto_anac.html"),
     ("briefing", "Briefing da cliente", "visual/briefing_cliente.html"),
+    ("sobre", "Sobre", "sobre.html"),
     ("sep", "", ""),
     ("limpeza", "1 Limpeza", "visual/mapa_limpeza.html"),
     ("banco", "2 Banco", "visual/modelo_banco.html"),
@@ -46,6 +47,7 @@ ABAS = [
 # Qual aba fica acesa em cada página
 PAGINAS = {
     "index.html": "inicio",
+    "sobre.html": "sobre",
     "apresentacao/mapa_projeto_anac.html": "mapa",
     "visual/briefing_cliente.html": "briefing",
     "visual/mapa_limpeza.html": "limpeza",
@@ -64,8 +66,9 @@ def copiar():
     if SAIDA.exists():
         shutil.rmtree(SAIDA)
     SAIDA.mkdir()
-    for arq in ["index.html", "marca.css", "logo.png", "icone.png"]:
+    for arq in ["index.html", "sobre.html", "marca.css", "logo.png", "icone.png"]:
         shutil.copy(RAIZ / "site" / arq, SAIDA / arq)
+    shutil.copytree(RAIZ / "site" / "sobre", SAIDA / "sobre")
     shutil.copytree(RAIZ / "apresentacao", SAIDA / "apresentacao")
     shutil.copytree(RAIZ / "visual", SAIDA / "visual")
     for item in FORA:
