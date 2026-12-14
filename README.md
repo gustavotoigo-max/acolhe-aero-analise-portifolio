@@ -100,7 +100,7 @@ Mapas visuais de cada etapa (abra no navegador):
 ## O que tem em cada pasta
 
 ```
-├── scripts/        Python: limpeza, carga no MySQL e análises
+├── scripts/        Python: download, limpeza, carga no MySQL, análises e atualização automática
 ├── analises/       Respostas das 7 perguntas (CSV e Excel)
 ├── dashboard/      API em Node.js + página do dashboard
 ├── visual/         Logo, identidade visual, briefing e mapas de cada etapa
@@ -137,6 +137,23 @@ Os dados brutos da ANAC não estão aqui porque ocupam vários GB; eles são pú
    - `3_abrir_tunel.bat` (opcional): gera um link temporário para outras pessoas verem pela internet
 
 O passo a passo com desenhos está em [`dashboard/COMO_USAR.html`](dashboard/COMO_USAR.html).
+
+---
+
+## Atualização automática (todo dia)
+
+```mermaid
+flowchart LR
+    A[ANAC] -->|tamanho e data de cada arquivo| V["☁ Vigia no GitHub Actions<br/>6h, todo dia"]
+    V -->|mudou algo| I[Aviso no GitHub<br/>+ automacao/estado_fontes.json]
+    A -->|mesma conferência| P["🖥 Agendador do Windows<br/>7h, todo dia"]
+    P -->|mudou algo| S[baixar → limpar → carregar → analisar]
+    S --> D[Dashboard reiniciado]
+```
+
+- **Na nuvem:** [`.github/workflows/vigia_anac.yml`](.github/workflows/vigia_anac.yml) roda [`scripts/vigia_anac.py`](scripts/vigia_anac.py), que pergunta à ANAC o tamanho (portal de dados abertos) ou a data e o tamanho (DataSAS) dos 51 arquivos de 2025. Se algo mudou, guarda o levantamento em `automacao/` e abre um aviso (issue).
+- **No PC:** o MySQL não fica na internet, então a carga roda no próprio computador. `scripts/agendar_atualizacao.bat` (uma vez) cria a tarefa no Agendador do Windows, que chama `scripts/atualizar_dados.bat` todo dia. Ele confere a ANAC, baixa só o que mudou, roda os três scripts e reinicia o dashboard. Log em `dados/automacao/`.
+- `atualizar_dados.bat --so-verificar` só mostra o que mudou; `--forcar` roda tudo mesmo sem novidade.
 
 ![Aba Explorar voos do dashboard](docs/imagens/previa_explorar.png)
 
