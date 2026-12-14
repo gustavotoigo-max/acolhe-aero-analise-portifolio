@@ -2,18 +2,18 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Modelo do banco ANAC</title>
 <meta name="claude:search" content="Diagrama do modelo de banco de dados MySQL de um projeto de análise de voos: uma tabela central em que cada voo é um evento, ligada a tabelas de empresas, aeroportos, datas, passageiros, tarifas, premissas de custo e reclamações. Mostra chaves, colunas e a visão pronta para análise.">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: didático, como um manual de operações
    IDEA: cartão de embarque: a tabela central é o "voo", o resto são conexões
    PICTURE: diagrama estrela grande com a tabela de eventos no centro
-   COLOUR and TYPE: azul-céu, branco, laranja para o que é estimado; Barlow Condensed + Barlow
+   COLOUR and TYPE: azul-céu, branco, laranja para o que é estimado; Nunito + "Nunito Sans"
    LAYOUT: bandas cheias, uma figura por seção */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1626);--ink:light-dark(#0d1b2a,#e8eef6);--sky:light-dark(#1560d4,#5b9bff);--pale:light-dark(#eaf2ff,#132640);--org:light-dark(#e2560b,#ff8a4a);--mute:light-dark(#5a6b80,#9fb0c4);--line:light-dark(#cfdcee,#26405f)}
+:root{color-scheme:light dark;--bg:light-dark(#FBF7F0,#0b1626);--ink:light-dark(#0d1b2a,#e8eef6);--sky:light-dark(#0B3A6E,#8CCDEA);--pale:light-dark(#F3E9D9,#132640);--org:light-dark(#A86A00,#FBC15E);--mute:light-dark(#5a6b80,#9fb0c4);--line:light-dark(#E3E8EE,#26405f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Nunito,sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
 h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}
 .band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.in{max-width:1240px;margin:0 auto}
 .hero{background:var(--sky);color:#fff}.hero p{max-width:68ch;font-size:17px}
@@ -22,7 +22,7 @@ figure{margin:18px 0 0}figcaption{color:var(--mute);font-size:15px;margin-top:8p
 svg.d{width:100%;height:auto;display:block;color:var(--ink)}
 table{border-collapse:collapse;width:100%;margin-top:14px;font-size:15px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-family:"Barlow Condensed";font-size:17px}
+th{font-family:Nunito;font-size:17px}
 code{background:var(--bg);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere;font-size:14px}
 .est{color:var(--org);font-weight:600}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
@@ -37,7 +37,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:3px;overflow-wrap:anywhe
 <h2>O modelo em estrela</h2>
 <figure>
 <svg class="d" viewBox="0 0 1000 640" role="img" aria-label="Tabela fato_voo no centro ligada a empresa, aeroporto, calendário, passageiros por grupo, média de passageiros, tarifas, premissas de custo e reclamações">
-<g font-family="Barlow" font-size="12.5" fill="currentColor">
+<g font-family="Nunito Sans" font-size="12.5" fill="currentColor">
 <rect x="350" y="170" width="300" height="300" rx="10" fill="var(--sky)"/>
 <text x="500" y="198" text-anchor="middle" fill="#fff" font-weight="600" font-size="17">fato_voo</text>
 <text x="500" y="216" text-anchor="middle" fill="#fff" opacity=".85">1 linha = 1 voo (trecho) = 1 evento</text>
@@ -86,7 +86,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:3px;overflow-wrap:anywhe
 <figure>
 <svg class="d" viewBox="0 0 1000 220" role="img" aria-label="Fluxo: evento, passageiros reais ou estimados, multiplicados pelos gatilhos e premissas, resultam em custo piso e teto">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-<g font-family="Barlow" font-size="13" fill="currentColor">
+<g font-family="Nunito Sans" font-size="13" fill="currentColor">
 <g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="0" y="80" width="170" height="60" rx="6"/><rect x="250" y="20" width="200" height="60" rx="6"/><rect x="250" y="140" width="200" height="60" rx="6" stroke="var(--org)"/><rect x="530" y="80" width="200" height="60" rx="6"/></g>
 <rect x="810" y="80" width="190" height="60" rx="6" fill="var(--sky)"/>
 <text x="14" y="106" font-weight="600">evento (voo)</text><text x="14" y="126">faixa + gatilhos</text>
@@ -102,13 +102,13 @@ code{background:var(--bg);padding:1px 5px;border-radius:3px;overflow-wrap:anywhe
 <section class="band alt" id="carregado"><div class="in">
 <h2>Banco carregado: o primeiro retrato</h2>
 <p class="lead">Resultado do seu <code>carregar_mysql.py</code> em 08/12, lido da view <code>vw_resumo_empresa</code>. Os eventos são fatos medidos; os reais usam premissas provisórias e vão mudar no passo 3.</p>
-<h3 style="font-family:'Barlow Condensed';font-size:22px;margin:22px 0 6px">De cada 100 voos, quantos geram gasto?</h3>
+<h3 style="font-family:Nunito;font-size:22px;margin:22px 0 6px">De cada 100 voos, quantos geram gasto?</h3>
 <div id="wf"></div>
-<h3 style="font-family:'Barlow Condensed';font-size:22px;margin:22px 0 6px">Eventos por empresa, em % dos voos de cada uma</h3>
+<h3 style="font-family:Nunito;font-size:22px;margin:22px 0 6px">Eventos por empresa, em % dos voos de cada uma</h3>
 <div id="ev"></div>
-<h3 style="font-family:'Barlow Condensed';font-size:22px;margin:26px 0 6px">Passageiros com direito a cada segmento</h3>
+<h3 style="font-family:Nunito;font-size:22px;margin:26px 0 6px">Passageiros com direito a cada segmento</h3>
 <div id="px"></div>
-<h3 style="font-family:'Barlow Condensed';font-size:22px;margin:26px 0 6px">Custo estimado, do piso ao teto <span class="est">(provisório)</span></h3>
+<h3 style="font-family:Nunito;font-size:22px;margin:26px 0 6px">Custo estimado, do piso ao teto <span class="est">(provisório)</span></h3>
 <div id="cs"></div>
 <p class="lead" style="margin-top:18px"><b>O que já dá para ver:</b> eventos que geram gasto são raros (2,4% dos voos), mas cada cancelamento afeta o avião inteiro. A Azul tem mais que o dobro de atrasos acima de 2h que a Latam, mas as duas têm quase o mesmo número de cancelamentos. E os cancelamentos são a maior parte dos passageiros afetados, porque derrubam o avião inteiro.</p>
 <p class="lead"><b>Ainda falta (passo 3):</b> não contar duas vezes o passageiro que segue a bordo num voo com escala, e trocar as premissas provisórias por preços pesquisados.</p>

@@ -1,0 +1,42 @@
+/* ==========================================================================
+   marca.css - identidade Acolhe Aero comum a todas as páginas do site
+   (mesmas cores, fontes e barra do dashboard: dashboard/publico/estilo.css)
+   O montar_site.py coloca este arquivo e a barra do topo em cada página.
+   ========================================================================== */
+:root {
+  color-scheme: light;              /* o dashboard é sempre claro: as páginas também */
+  --aa-marinho: #0B3A6E; --aa-teal: #069CA7; --aa-ceu: #8CCDEA; --aa-amarelo: #FBC15E;
+  --aa-creme: #F3E9D9; --aa-creme-claro: #FBF7F0; --aa-tinta: #0B2440; --aa-cinza: #4F647C; --aa-linha: #E3E8EE;
+}
+
+/* ---------- barra do topo (igual ao topo + abas do dashboard) ---------- */
+.aa-barra { position: relative; z-index: 50; font: 14px/1.45 "Nunito Sans", Calibri, Arial, sans-serif; }
+.aa-barra * { box-sizing: border-box; }
+.aa-topo { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  background: #fff; border-bottom: 1px solid var(--aa-linha); padding: 6px 24px; height: 52px; }
+.aa-marca { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--aa-marinho); }
+.aa-marca img { height: 38px; width: auto; display: block; }
+.aa-marca b { font: 800 1.02rem Nunito, Arial, sans-serif; color: var(--aa-marinho); display: block; line-height: 1.15; }
+.aa-marca small { font-size: .76rem; color: var(--aa-cinza); display: block; }
+.aa-voltar { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; white-space: nowrap;
+  background: var(--aa-teal); color: #fff !important; font: 700 .86rem Nunito, Arial, sans-serif;
+  padding: 7px 14px; border-radius: 999px; }
+.aa-voltar:hover, .aa-voltar:focus-visible { background: var(--aa-marinho); outline: none; }
+.aa-abas { display: flex; justify-content: center; gap: 2px; background: var(--aa-marinho); padding: 0 16px;
+  flex-wrap: wrap; height: 40px; overflow: hidden; }
+.aa-abas a { color: #DCE7F2; text-decoration: none; padding: 9px 12px 7px; font: 700 .86rem Nunito, Arial, sans-serif;
+  border-bottom: 4px solid transparent; white-space: nowrap; }
+.aa-abas a:hover { color: #fff; }
+.aa-abas a.ativa { color: #fff; border-bottom-color: var(--aa-teal); }
+.aa-abas .aa-sep { width: 1px; background: rgba(255,255,255,.25); margin: 9px 6px; }
+@media (max-width: 720px) {
+  .aa-marca small { display: none; }
+  .aa-abas { height: auto; }
+  .aa-abas a { padding: 8px 8px 6px; font-size: .8rem; }
+}
+
+/* ---------- fontes e fundo de todas as páginas ---------- */
+body { background-color: var(--aa-creme-claro); }
+
+/* ---------- mapas com zoom (tela cheia): a área começa abaixo da barra ---------- */
+html[data-pagina="mapa"] #stage { top: 92px; }

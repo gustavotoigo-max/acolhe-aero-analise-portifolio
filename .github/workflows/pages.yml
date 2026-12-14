@@ -1,6 +1,6 @@
 # Publica o site do projeto no GitHub Pages a cada push na main.
 #
-#   site/index.html            -> página inicial (links para tudo)
+#   site/                      -> página inicial, marca.css e montar_site.py (barra comum)
 #   apresentacao/, visual/     -> mapa do projeto, briefing e mapas de cada etapa
 #   dashboard/pages/           -> dashboard (pasta gerada no PC pelo "node gerar_estaticos.js")
 #
@@ -35,19 +35,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Montar a pasta do site
-        run: |
-          mkdir -p _site
-          cp site/index.html _site/
-          cp -r apresentacao visual _site/
-          if [ -f dashboard/pages/index.html ]; then
-            cp -r dashboard/pages _site/dashboard
-          else
-            mkdir -p _site/dashboard
-            cp site/dashboard_em_breve.html _site/dashboard/index.html
-          fi
-          touch _site/.nojekyll
-          du -sh _site
+      - name: Montar a pasta do site (barra e identidade em cada página)
+        run: python3 site/montar_site.py
+
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

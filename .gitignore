@@ -15,3 +15,4 @@ scripts/dados/
 
 # Cache do dashboard (dados gerados, ~150 MB)
 dashboard/cache/
+_site/
