@@ -1,0 +1,4 @@
+﻿empresa;empresa_nome;voos_programados;atrasados_15min;atrasados_2h;cancelados;taxa_atrasados_15min;taxa_atrasados_2h;taxa_cancelados;posicao_15min
+AZU;Azul;282230;38372;3448;4532;13,6;1,22;1,61;2
+GLO;Gol;225475;28676;1896;2649;12,72;0,84;1,17;3
+TAM;Latam;263746;45116;1226;4482;17,11;0,46;1,7;1

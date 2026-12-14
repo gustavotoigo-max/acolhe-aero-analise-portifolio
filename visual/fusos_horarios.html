@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fusos horários no VRA</title>
+<meta name="claude:search" content="Página explicativa sobre como os fusos horários do Brasil afetam os dados de voos do VRA da ANAC. Mostra o mesmo voo em quatro relógios, o que muda e o que não muda na análise de atrasos, e as colunas novas do script de limpeza. Visual em marinho, teal e creme, estilo infográfico.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Nunito+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0A1A2E);--ink:light-dark(#0B2440,#EEF3F8);--mar:light-dark(#0B3A6E,#8CCDEA);--teal:light-dark(#069CA7,#3FC4CC);--azul:#3E87BC;--ceu:#8CCDEA;--am:#FBC15E;--cre:light-dark(#F3E9D9,#132a45);--sub:light-dark(#4F647C,#a9b9cc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Nunito,system-ui,sans-serif;font-weight:800;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,5vw,46px);color:#fff}
+h2{font-size:clamp(22px,3vw,30px);color:var(--mar);margin-bottom:14px}
+h3{font-size:19px}
+.w{max-width:1180px;margin:auto;padding:0 20px}
+header{background:#0B3A6E;color:#EEF3F8;padding:34px 0 30px}
+header p{max-width:62ch;margin:12px 0 0;font-size:17px;color:#cfe3f3}
+.band{padding:34px 0}
+.cre{background:var(--cre)}
+.clocks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.ck{background:#fff;color:#0B2440;border-radius:18px;padding:16px 14px;text-align:center;border-top:8px solid var(--c)}
+.ck svg{width:min(120px,100%);height:auto;display:block;margin:4px auto 8px}
+.ck b{display:block;font:800 28px Nunito,sans-serif;color:#0B3A6E}
+.ck small{display:block;color:#4F647C;font-size:14px}
+.ck .tag{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--c);color:#fff}
+.note{margin-top:14px;color:#cfe3f3;font-size:15px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:var(--bg);border-radius:16px;padding:18px;border:1px solid light-dark(#e3d7c3,#24405f)}
+.v{display:inline-block;font:800 14px Nunito,sans-serif;padding:3px 12px;border-radius:99px;margin-bottom:10px}
+.ok{background:var(--teal);color:#fff}
+.fix{background:var(--am);color:#0B2440}
+.card p{margin:8px 0 0}
+.eq{font-family:Nunito,sans-serif;font-weight:700;background:var(--cre);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.st{background:var(--bg);border:2px solid var(--mar);border-radius:12px;padding:8px 12px;font-weight:600}
+.st.new{border-color:var(--teal);background:light-dark(#e2f5f6,#0f3a40)}
+.ar{color:var(--sub);font-weight:800}
+table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid light-dark(#e3d7c3,#24405f);vertical-align:top}
+th{font-family:Nunito,sans-serif;color:var(--mar)}
+code{font-size:14px;background:var(--cre);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.ex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.ex div{background:var(--bg);border-radius:12px;padding:12px 14px;border-left:6px solid var(--am)}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.kp div{background:var(--cre);border-radius:14px;padding:14px 16px}
+.kp b{display:block;font:800 34px Nunito,sans-serif;color:var(--teal)}
+.kp span{font-size:15px}
+@media(max-width:760px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+footer{padding:22px 0;color:var(--sub);font-size:14px}
+@media(max-width:760px){.clocks{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3,.ex{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="w">
+<h1>O atraso não muda com o fuso. A hora do dia, sim.</h1>
+<p>A ANAC grava todos os horários do VRA em <b>horário de Brasília</b>, até para voos que saem de Manaus ou Rio Branco. O mesmo voo, das 21h30 no arquivo, em cada relógio do Brasil:</p>
+<div class="clocks" id="clocks"></div>
+<p class="note">Em 2025 não houve horário de verão, então essas diferenças valem o ano inteiro.</p>
+</div></header>
+
+<section class="band cre"><div class="w">
+<h2>As 3 situações que você pediu para verificar</h2>
+<div class="grid3">
+<div class="card"><span class="v ok">Não afeta</span><h3>Atraso e duração do voo</h3>
+<p>Previsto e real estão no mesmo relógio (Brasília). A diferença entre eles é a mesma em qualquer fuso.</p>
+<div class="eq">real 23:45 − previsto 21:30 = 2h15<br>(em Manaus: 22:45 − 20:30 = 2h15)</div>
+<p>A duração de Manaus a Guarulhos também sai certa, porque partida e chegada estão no mesmo relógio.</p></div>
+<div class="card"><span class="v fix">Afetava, corrigido</span><h3>Hora do dia e pernoite</h3>
+<p>A regra de hospedagem (partida entre 21h e 6h) usava a hora de Brasília. Em Manaus, 21h30 de Brasília é 20h30 local: o passageiro ainda não está na madrugada.</p>
+<p>Agora o pernoite, a <code>hora_prevista</code> (picos) e o "tem voo mais tarde no mesmo dia" usam a <b>hora local da origem</b>.</p></div>
+<div class="card"><span class="v ok">Quase nada</span><h3>Virada do dia e de 2025</h3>
+<p>O recorte de 2025 vem dos 12 arquivos mensais da própria ANAC, em horário de Brasília. Só voos de AM, MT, MS, RO, RR e AC entre 0h e 2h de 1º de janeiro mudam de ano no relógio local: são poucos voos.</p>
+<p>Mantive <code>data_ref</code> em Brasília, porque é a chave que casa com os microdados e o calendário.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="w">
+<h2>Nos seus dados (771.451 voos de 2025)</h2>
+<div class="kp">
+<div><b>38.186</b><span>voos (5%) saem fora do horário de Brasília: a hora do dia deles mudou</span></div>
+<div><b>31</b><span>voos trocaram de pernoite: 14 passaram a gerar hospedagem e 17 deixaram de gerar (total de 2.446 para 2.443)</span></div>
+<div><b>964</b><span>voos que, no relógio local, partem no dia anterior (perto da meia-noite)</span></div>
+<div><b>0</b><span>voos que caem em 2024 no relógio local</span></div>
+</div>
+<h2 style="margin-top:34px">O que mudou no limpar_dados.py</h2>
+<div class="flow">
+<span class="st">separar_suspeitos</span><span class="ar">→</span>
+<span class="st new">adicionar_fuso_local (nova)</span><span class="ar">→</span>
+<span class="st">classificar_resolucao_400</span><span class="ar">→</span>
+<span class="st">criar_colunas_de_apoio</span>
+</div>
+<table class="stack">
+<thead><tr><th>Coluna</th><th>O que é</th><th>De onde vem</th></tr></thead>
+<tbody id="cols"></tbody>
+</table>
+<h3 style="margin-top:26px">Exemplos do teste com dados de exemplo</h3>
+<div class="ex" id="ex"></div>
+</div></section>
+
+<footer><div class="w">Fonte: metadados do conjunto Voo Regular Ativo (VRA), ANAC, campos Partida/Chegada Prevista e Real "em horário de Brasília". Fusos: Lei 12.876/2013. Backups: limpar_dados_antes_fuso.py e carregar_mysql_antes_fuso.py.</div></footer>
+
+<script>
+{
+const Z=[
+ {n:'Noronha',f:'UTC−2',d:'+1h',h:22,m:30,c:'#FBC15E',t:'SBFN'},
+ {n:'Brasília',f:'UTC−3',d:'como no arquivo',h:21,m:30,c:'#0B3A6E',t:'maioria'},
+ {n:'Manaus, Cuiabá, Campo Grande, Porto Velho, Boa Vista',f:'UTC−4',d:'−1h',h:20,m:30,c:'#069CA7',t:'AM MT MS RO RR'},
+ {n:'Rio Branco, Tabatinga',f:'UTC−5',d:'−2h',h:19,m:30,c:'#3E87BC',t:'AC + oeste do AM'}];
+const clock=(h,m,c)=>{const a=(h%12+m/60)*30,b=m*6,p=(ang,len)=>{const r=(ang-90)*Math.PI/180;return [60+len*Math.cos(r),60+len*Math.sin(r)]};const[hx,hy]=p(a,28),[mx,my]=p(b,42);
+ return `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#F3E9D9" stroke="${c}" stroke-width="6"/>${[...Array(12)].map((_,i)=>{const[x1,y1]=p(i*30,44),[x2,y2]=p(i*30,50);return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#0B3A6E" stroke-width="3" stroke-linecap="round"/>`}).join('')}<line x1="60" y1="60" x2="${hx}" y2="${hy}" stroke="#0B3A6E" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="60" x2="${mx}" y2="${my}" stroke="${c}" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="60" r="5" fill="#0B3A6E"/></svg>`};
+document.getElementById('clocks').innerHTML=Z.map(z=>`<div class="ck" style="--c:${z.c}">${clock(z.h,z.m,z.c)}<b>${z.h}:${String(z.m).padStart(2,'0')}</b><small>${z.n}</small><small>${z.f} · ${z.d}</small><span class="tag">${z.t}</span></div>`).join('');
+const C=[
+ ['fuso_origem','Horas de diferença da origem para Brasília: 0, −1, −2 ou +1','UF do aeroporto (Dados Estatísticos) + exceções SBFN, SBTT, SWEI, SBUY'],
+ ['partida_prevista_local','Partida prevista no relógio da origem','partida_prevista + fuso_origem'],
+ ['partida_real_local','Partida real no relógio da origem','partida_real + fuso_origem'],
+ ['data_local','Dia no relógio da origem','usado em ordem_no_dia e tem_voo_proprio_depois'],
+ ['hora_prevista','Agora é a hora LOCAL (antes era Brasília)','partida_prevista_local'],
+ ['gera_hospedagem','Pernoite 21h a 6h na hora LOCAL','partida_real_local (ou prevista, se cancelado)']];
+document.getElementById('cols').innerHTML=C.map(r=>`<tr><td><code>${r[0]}</code></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+const E=[
+ ['Manaus, cancelado 21h30 Brasília','20h30 local: antes gerava hospedagem, agora não'],
+ ['Rio Branco, cancelado 6h30 Brasília','4h30 local: antes não gerava, agora gera'],
+ ['Noronha, cancelado 5h30 Brasília','6h30 local: antes gerava, agora não']];
+document.getElementById('ex').innerHTML=E.map(e=>`<div><b>${e[0]}</b><br>${e[1]}</div>`).join('');
+}
+</script>
+</body>
+</html>

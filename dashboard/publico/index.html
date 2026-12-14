@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<!--
+  index.html - a "casca" do dashboard. Os números chegam depois, pelo app.js,
+  que pede cada bloco à API (/api/...) e desenha os gráficos com o Chart.js.
+
+  ROTEIRO (storytelling): cada aba é um capítulo, na ordem da apresentação.
+
+    1 O problema ─► 2 Quem atrasa ─► 3 Onde ─► 4 Quando ─► 5 O passageiro sente ─► 6 A solução
+                                                                                         │
+                                          apoio:  Explorar voos  ·  Premissas  ◄─────────┘
+
+  Cada aba ocupa a tela inteira (sem rolagem). O título de cada aba é a
+  CONCLUSÃO daquele capítulo, calculada a partir dos dados (app.js).
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acolhe Aero · Atrasos e custos 2025</title>
+  <link rel="icon" href="icone.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilo.css?v=2">
+</head>
+<body>
+
+<!-- ============ BARRA LATERAL FIXA: logo + as 7 perguntas na ordem da história ============
+     A pergunta respondida pela aba aberta fica destacada (app.js, mostrarAba).
+     Início, Explorar e Premissas não respondem pergunta: nenhuma fica destacada. -->
+<aside class="lateral">
+  <img src="logo.png" alt="Acolhe Aero" class="lateral-logo">
+  <div class="lateral-app">Atrasos, cancelamentos e custos com passageiros<br><span>Azul, Gol e Latam · voos domésticos 2025</span></div>
+  <div class="lateral-titulo">Perguntas</div>
+  <ol class="lateral-perguntas">
+    <li data-aba="problema"><span>1</span>Quanto as companhias gastam com passageiros por causa de atrasos e cancelamentos?</li>
+    <li data-aba="companhias"><span>2</span>Quais companhias têm mais atrasos?</li>
+    <li data-aba="aeroportos"><span>3</span>Quais aeroportos têm mais atrasos, por companhia?</li>
+    <li data-aba="horarios"><span>4</span>Onde e quando ocorrem os gastos, por tipo de gasto?</li>
+    <li data-aba="reclamacoes"><span>5</span>Qual o impacto na satisfação do cliente?</li>
+    <li data-aba="economia"><span>6</span>Onde cada tipo de gasto pode melhorar?</li>
+    <li data-aba="economia"><span>7</span>Quanto se economiza com cada melhoria?</li>
+  </ol>
+  <div class="lateral-rodape">Dados abertos ANAC · 2025</div>
+</aside>
+
+<div class="conteudo">
+
+<!-- ============ TOPO: logo, filtros e abas centralizadas ============ -->
+<header class="topo">
+  <div class="topo-linha">
+    <div class="filtros">
+      <div class="filtro">
+        <span class="rotulo">Companhia</span>
+        <div class="segmentado" id="f-empresa">
+          <button data-v="" class="ativo">Todas</button><button data-v="AZU">Azul</button><button data-v="GLO">Gol</button><button data-v="TAM">Latam</button><button data-v="comparar" class="comparar" title="as três companhias lado a lado em cada gráfico">Comparar</button>
+        </div>
+      </div>
+      <div class="filtro">
+        <span class="rotulo">Custo</span>
+        <div class="segmentado" id="f-nivel">
+          <button data-v="realista" class="ativo" title="obrigação × parcela que de fato usa a assistência">Realista</button>
+          <button data-v="obrigacao_legal" title="se 100% dos passageiros usassem a assistência">Obrigação legal</button>
+        </div>
+      </div>
+      <span class="status" id="status">conectando…</span>
+    </div>
+  </div>
+  <nav class="abas" id="abas" role="tablist">
+    <button data-aba="inicio" class="ativa inicio">Início</button>
+    <button data-aba="problema"><b>1</b> O problema</button>
+    <button data-aba="companhias"><b>2</b> Quem atrasa</button>
+    <button data-aba="aeroportos"><b>3</b> Onde</button>
+    <button data-aba="horarios"><b>4</b> Quando</button>
+    <button data-aba="reclamacoes"><b>5</b> O passageiro sente</button>
+    <button data-aba="economia"><b>6</b> A solução</button>
+    <span class="sep"></span>
+    <button data-aba="explorar" class="apoio">Explorar voos</button>
+    <button data-aba="premissas" class="apoio">Premissas</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============ INÍCIO: o roteiro da apresentação (as perguntas na ordem da história) ============ -->
+<section class="aba ativa" id="aba-inicio">
+  <div class="inicio-grade">
+    <div class="inicio-capa">
+      <p class="inicio-tag">Projeto final · Análise de Dados · dados abertos ANAC 2025</p>
+      <h2 class="inicio-titulo">Quanto custa um passageiro esperando no aeroporto?</h2>
+      <p class="inicio-texto">A <b>Acolhe Aero</b> cuida dos passageiros quando o voo atrasa ou é cancelado: alimentação, hotel e transporte. Para oferecer o serviço à <b>Azul</b>, à <b>Gol</b> e à <b>Latam</b>, ela precisa saber quanto isso custa hoje, onde e quando acontece e quanto dá para economizar.</p>
+      <blockquote class="inicio-frase">A companhia precisa reduzir os voos e passageiros que passam dos limites da Resolução ANAC 400, porque cada um deles gera custo obrigatório.</blockquote>
+      <div class="inicio-fontes">771 mil voos domésticos regulares · microdados de passageiros · tarifas · Consumidor.gov</div>
+    </div>
+    <div class="inicio-roteiro">
+      <div class="inicio-roteiro-titulo">O roteiro: 7 perguntas em 6 capítulos</div>
+      <ol class="capitulos">
+        <li data-ir="problema"><span class="cap-n">1</span><div><b>O problema</b><p>Quanto as companhias gastam com passageiros por causa de atrasos e cancelamentos?</p><span class="cap-p">pergunta 1</span></div></li>
+        <li data-ir="companhias"><span class="cap-n">2</span><div><b>Quem atrasa</b><p>Quais companhias têm mais atrasos?</p><span class="cap-p">pergunta 2</span></div></li>
+        <li data-ir="aeroportos"><span class="cap-n">3</span><div><b>Onde</b><p>Quais aeroportos têm mais atrasos, separados por companhia?</p><span class="cap-p">pergunta 3</span></div></li>
+        <li data-ir="horarios"><span class="cap-n">4</span><div><b>Quando</b><p>Onde e em que horário ocorrem os gastos, por tipo de gasto?</p><span class="cap-p">pergunta 4</span></div></li>
+        <li data-ir="reclamacoes"><span class="cap-n">5</span><div><b>O passageiro sente</b><p>Qual o impacto na satisfação do cliente? Mais afetados geram mais reclamações?</p><span class="cap-p">pergunta 5</span></div></li>
+        <li data-ir="economia"><span class="cap-n">6</span><div><b>A solução</b><p>Onde cada tipo de gasto pode melhorar? Quanto se economiza com cada melhoria?</p><span class="cap-p">perguntas 6 e 7</span></div></li>
+      </ol>
+      <button class="comecar" data-ir="problema">Começar →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1. O PROBLEMA (pergunta 1) ============ -->
+<section class="aba" id="aba-problema">
+  <div class="cabeca"><h2 id="h-problema">…</h2><p class="lead">Pergunta 1 · quanto a companhia gasta com passageiros por causa de atrasos e cancelamentos</p></div>
+  <div class="corpo l-problema">
+    <div class="kpis" id="kpis"></div>
+    <figure class="cartao">
+      <figcaption>Voos que geraram obrigação de assistência</figcaption>
+      <div class="legenda" id="leg-eventos"></div>
+      <div class="grafico"><canvas id="g-eventos"></canvas></div>
+    </figure>
+    <figure class="cartao">
+      <figcaption>O que a Resolução ANAC 400 obrigava em 2025</figcaption>
+      <table class="regras">
+        <tr><td><span class="gatilho">Atraso &gt; 2 h</span></td><td>Alimentação (voucher)</td></tr>
+        <tr><td><span class="gatilho">Atraso &gt; 4 h</span></td><td>Hospedagem + transporte, se houver pernoite</td></tr>
+        <tr><td><span class="gatilho">&gt; 4 h ou cancelado</span></td><td>Reacomodação (inclusive em outra companhia), reembolso ou outro transporte</td></tr>
+      </table>
+      <p class="nota">Vale mesmo com mau tempo. <span class="selo-est">estimativa</span> Valores em reais usam premissas de preço; passageiros de voos cancelados usam a média da rota.</p>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 2. QUEM ATRASA (pergunta 2) ============ -->
+<section class="aba" id="aba-companhias">
+  <div class="cabeca"><h2 id="h-companhias">…</h2><p class="lead">Pergunta 2 · % dos voos programados em cada régua (taxa, porque as companhias têm volumes diferentes)</p></div>
+  <div class="corpo l-companhias">
+    <figure class="cartao"><figcaption>Atraso &gt; 15 min</figcaption><div class="grafico"><canvas id="g-q6-15"></canvas></div></figure>
+    <figure class="cartao"><figcaption>Atraso &gt; 2 h</figcaption><div class="grafico"><canvas id="g-q6-2h"></canvas></div></figure>
+    <figure class="cartao"><figcaption>Cancelados</figcaption><div class="grafico"><canvas id="g-q6-canc"></canvas></div></figure>
+    <figure class="cartao larga">
+      <figcaption>Atraso &gt; 15 min, mês a mês (% dos voos programados)</figcaption>
+      <div class="legenda" id="leg-q6"></div>
+      <div class="grafico"><canvas id="g-q6-mes"></canvas></div>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 3. ONDE (pergunta 3) ============ -->
+<section class="aba" id="aba-aeroportos">
+  <div class="cabeca"><h2 id="h-aeroportos">…</h2><p class="lead">Pergunta 3 · aeroporto de origem, só com 1.000 partidas ou mais da companhia no ano</p></div>
+  <div class="corpo l-dois">
+    <figure class="cartao">
+      <figcaption id="tit-top10">Top 10 aeroportos</figcaption>
+      <div class="legenda" id="leg-q7"></div>
+      <div class="grafico"><canvas id="g-q7"></canvas></div>
+    </figure>
+    <figure class="cartao">
+      <figcaption>Mesmo aeroporto, companhias diferentes (% atraso &gt; 15 min)</figcaption>
+      <div id="calor-q7" class="rolagem-interna"></div>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 4. QUANDO (pergunta 4) ============ -->
+<section class="aba" id="aba-horarios">
+  <div class="cabeca"><h2 id="h-horarios">…</h2><p class="lead">Pergunta 4 · em que horário e onde cada tipo de gasto aparece</p></div>
+  <div class="corpo l-horarios">
+    <figure class="cartao">
+      <figcaption>% dos voos com atraso &gt; 2 h ou cancelados, por dia e hora prevista (hora local)</figcaption>
+      <div id="calor-q2"></div>
+    </figure>
+    <figure class="cartao l-seg">
+      <div class="seg-topo">
+        <figcaption>Onde cada tipo de gasto se concentra (custo provável, top 6)</figcaption>
+        <div class="legenda" id="leg-seg"></div>
+        <div class="segmentado pequeno" id="f-dimensao">
+          <button data-v="aeroporto" class="ativo">Aeroporto</button><button data-v="rota">Rota</button>
+          <button data-v="faixa_horaria">Faixa horária</button><button data-v="mes">Mês</button><button data-v="dia_semana">Dia</button>
+        </div>
+      </div>
+      <div class="seg-graficos" id="seg-onde"></div>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 5. O PASSAGEIRO SENTE (pergunta 5) ============ -->
+<section class="aba" id="aba-reclamacoes">
+  <div class="cabeca"><h2 id="h-reclamacoes">…</h2><p class="lead">Pergunta 5 · reclamações no Consumidor.gov sobre atraso, cancelamento e falta de assistência</p></div>
+  <div class="corpo l-reclamacoes">
+    <div class="kpis" id="kpis-q5"></div>
+    <figure class="cartao">
+      <figcaption>Reclamações por mil passageiros afetados, mês a mês</figcaption>
+      <div class="legenda" id="leg-q5"></div>
+      <div class="grafico"><canvas id="g-q5"></canvas></div>
+      <p class="nota">Correlação mostra que andam juntos, não prova causa. Só uma parte dos afetados reclama.</p>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 6. A SOLUÇÃO (perguntas 6 e 7) ============ -->
+<section class="aba" id="aba-economia">
+  <div class="cabeca"><h2 id="h-economia">…</h2><p class="lead">Perguntas 6 e 7 · onde melhorar e quanto se economiza com a Acolhe Aero cuidando dos passageiros</p></div>
+  <div class="corpo l-dois">
+    <figure class="cartao">
+      <figcaption id="tit-q4">Custo por tipo de gasto, cenário provável <span class="selo-est">estimativa</span></figcaption>
+      <div class="legenda" id="leg-q4"></div>
+      <div class="grafico"><canvas id="g-q4"></canvas></div>
+    </figure>
+    <figure class="cartao">
+      <figcaption>Onde agir primeiro: maiores economias por aeroporto</figcaption>
+      <div id="tab-alvos" class="rolagem-interna"></div>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ EXPLORAR (apoio): filtros livres voo a voo ============ -->
+<section class="aba" id="aba-explorar">
+  <div class="cabeca"><h2>Explorar voo a voo</h2><p class="lead">Consulta direta na view <code>vw_analise_voo</code> (cada voo de 2025)</p></div>
+  <div class="corpo l-explorar">
+    <!-- coluna da esquerda: filtros e números, um embaixo do outro -->
+    <div class="x-lateral">
+      <div class="barra-filtros vertical">
+        <label>Companhia
+          <select id="x-empresa"><option value="">todas</option><option value="AZU">Azul</option><option value="GLO">Gol</option><option value="TAM">Latam</option><option value="comparar">comparar as 3</option></select>
+        </label>
+        <label>Mês <select id="x-mes"><option value="">todos</option></select></label>
+        <label>Origem <select id="x-origem"><option value="">todas</option></select></label>
+        <label>Destino <select id="x-destino"><option value="">todos</option></select></label>
+        <label>Faixa horária <select id="x-faixa"><option value="">todas</option></select></label>
+        <label>Cenário
+          <select id="x-cenario"><option value="piso">piso</option><option value="provavel" selected>provável</option><option value="teto">teto</option></select>
+        </label>
+        <label>Agrupar por
+          <select id="x-por">
+            <option value="mes">mês</option><option value="empresa">companhia</option><option value="origem">aeroporto de origem</option>
+            <option value="rota">rota</option><option value="faixa_horaria">faixa horária</option><option value="dia_semana">dia da semana</option>
+          </select>
+        </label>
+        <button class="limpar" id="x-limpar" title="Voltar todos os filtros ao padrão">↺ Limpar filtros</button>
+      </div>
+      <div class="kpis compactos" id="kpis-x"></div>
+    </div>
+    <!-- coluna da direita: gráfico em cima, tabela embaixo -->
+    <div class="x-principal">
+      <figure class="cartao"><figcaption id="tit-x">Custo da companhia</figcaption><div class="legenda" id="leg-x"></div><div class="grafico"><canvas id="g-x"></canvas></div></figure>
+      <figure class="cartao"><figcaption>Tabela</figcaption><div id="tab-x" class="rolagem-interna"></div></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PREMISSAS (apoio) ============ -->
+<section class="aba" id="aba-premissas">
+  <div class="cabeca"><h2>Premissas, conferência e limitações</h2><p class="lead">O que é fato medido, o que é estimativa e o que é premissa</p></div>
+  <div class="corpo l-dois">
+    <figure class="cartao"><figcaption>Premissas de custo (R$ por passageiro)</figcaption><div id="tab-premissas" class="rolagem-interna"></div></figure>
+    <div class="coluna">
+      <figure class="cartao"><figcaption>Conferência com os números publicados pela ANAC</figcaption><div id="tab-conferencia" class="rolagem-interna"></div></figure>
+      <figure class="cartao">
+        <figcaption>Limitações</figcaption>
+        <ul class="limites">
+          <li>Conexões perdidas e efeito cascata na malha não entram (custo provavelmente subestimado).</li>
+          <li>Cancelamento avisado com antecedência é tratado como no dia (custo dos cancelados provavelmente superestimado).</li>
+          <li>Preços, taxa de uso e residentes são premissas; economia com a Acolhe é bruta (sem o preço do contrato).</li>
+          <li>Reclamações só se ligam por companhia e mês. Regra de 2025 (Res. 400); a Res. 813/2026 mudou parte dela.</li>
+        </ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="rodape">
+  <button class="nav" id="anterior">← anterior</button>
+  <span>Acolhe Aero (empresa fictícia) · projeto final de Análise de Dados · fonte: ANAC · use ← → do teclado para trocar de aba</span>
+  <button class="nav" id="proximo">próximo →</button>
+</footer>
+
+</div><!-- /conteudo -->
+
+<div id="dica" class="dica" hidden></div>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="app.js?v=2"></script>
+</body>
+</html>

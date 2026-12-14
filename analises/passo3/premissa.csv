@@ -1,0 +1,12 @@
+﻿item;cenario;piso;provavel;teto;unidade;natureza;fonte
+refeicao;companhia sozinha;35,0;50,0;65,0;R$ por passageiro;premissa;"Kantar 2025 (R$ 35,40); ABBT/Mosaiclab 2024 (~R$ 50; teto Florianópolis R$ 62,54)"
+refeicao;com Acolhe Aero;26,25;37,5;48,75;R$ por passageiro;premissa;desconto de compra em escala: 25%
+hotel;companhia sozinha;250,0;350,0;444,0;R$ por passageiro/noite;premissa;"teto: diária média nacional R$ 444, HotelInvest/FOHB 1º sem/2025; piso/provável: premissa"
+hotel;com Acolhe Aero;175,0;245,0;310,8;R$ por passageiro/noite;premissa;desconto de compra em escala: 30%
+transporte_ida_volta;companhia sozinha;40,0;80,0;120,0;R$ por passageiro;premissa;premissa do analista (táxi/app ida e volta ao hotel)
+transporte_ida_volta;com Acolhe Aero;20,0;40,0;60,0;R$ por passageiro;premissa;desconto de compra em escala: 50%
+parcela_que_realoca;companhia sozinha;0,1;0,2;0,3;fração dos passageiros;premissa;"premissa do analista; × tarifa média ANAC da rota/mês"
+parcela_que_realoca;com Acolhe Aero;0,1;0,2;0,3;fração dos passageiros;premissa;0 quando há voo próprio mais tarde no mesmo dia
+taxa_uso_alimentacao;custo realista;0,3;0,6;1,0;fração dos passageiros com direito;premissa;"AirHelp/YouGov 2019 (5% conhecem os direitos); Eurobarômetro (49% na UE); teto = 100% (lei)"
+taxa_uso_hospedagem;custo realista;0,3;0,6;1,0;fração dos passageiros com direito;premissa;"AirHelp/YouGov 2019 (5% conhecem os direitos); Eurobarômetro (49% na UE); teto = 100% (lei)"
+fracao_residente_local;todos;0,5;0,5;0,5;fração dos que não estão em conexão;premissa;"metade ida, metade volta; × (1 − conexão no aeroporto, COMBINADA); residente recebe só transporte"

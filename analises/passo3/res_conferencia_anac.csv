@@ -1,0 +1,10 @@
+﻿empresa;periodo;indicador;valor_anac;valor_calculado;diferenca_pp;dentro_de_2pp;fonte
+AZU;2025;pontualidade;92,2;92,19;-0,01;sim;ANAC via Melhores Destinos (07/02/2026)
+GLO;2025;pontualidade;94,58;94,45;-0,13;sim;ANAC via Melhores Destinos (07/02/2026)
+TAM;2025;pontualidade;92,58;92,54;-0,04;sim;ANAC via Melhores Destinos (07/02/2026)
+AZU;jan/2025;pontualidade;90,15;90,07;-0,08;sim;ANAC via Panrotas (18/03/2025)
+GLO;jan/2025;pontualidade;95,54;95,57;0,03;sim;ANAC via Panrotas (18/03/2025)
+TAM;jan/2025;pontualidade;94,07;94,07;-0,0;sim;ANAC via Panrotas (18/03/2025)
+AZU;jan/2025;regularidade;96,31;96,57;0,26;sim;ANAC via Panrotas (18/03/2025)
+GLO;jan/2025;regularidade;99,1;99,16;0,06;sim;ANAC via Panrotas (18/03/2025)
+TAM;jan/2025;regularidade;98,15;98,15;0,0;sim;ANAC via Panrotas (18/03/2025)

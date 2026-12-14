@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa da limpeza ANAC</title>
+<meta name="claude:search" content="Mapa visual do passo 1 de um projeto de análise de dados de voos: de onde vêm os dados, quais filtros foram aplicados, quais bases se cruzam e por qual chave, e quais colunas novas foram criadas. Diagramas de fluxo, funil de filtros e tabelas explicativas, no estilo de um cartão de embarque.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmo e didático, como um manual de operações de aeroporto
+   IDEA: cartão de embarque + painel de rotas: cada etapa é um "trecho"
+   PICTURE: diagrama de fluxo grande das bases até os arquivos tratados
+   COLOUR and TYPE: azul-céu dominante, fundo branco, laranja só para atraso/problema; Barlow Condensed + Barlow
+   LAYOUT: bandas cheias, uma figura por seção, legenda curta embaixo */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1626);--ink:light-dark(#0d1b2a,#e8eef6);--sky:light-dark(#1560d4,#5b9bff);--pale:light-dark(#eaf2ff,#132640);--org:light-dark(#e2560b,#ff8a4a);--mute:light-dark(#5a6b80,#9fb0c4);--line:light-dark(#cfdcee,#26405f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.in{max-width:1240px;margin:0 auto}
+.hero{background:var(--sky);color:#fff}.hero p{max-width:68ch;font-size:17px;margin:.2em 0}
+.alt{background:var(--pale)}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-weight:600}
+.scroll a{color:var(--sky);text-decoration:none;flex:none}
+figure{margin:18px 0 0}figcaption{color:var(--mute);font-size:15px;margin-top:8px;max-width:75ch}
+svg.d{width:100%;height:auto;display:block;color:var(--ink)}
+.lead{max-width:70ch}
+.funnel{display:grid;gap:10px;margin-top:16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:12px;align-items:center}
+.bar{background:var(--sky);color:#fff;border-radius:4px;padding:8px 12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.why{grid-column:1/-1;color:var(--mute);font-size:15px;margin:-4px 0 4px 2px}
+.num{text-align:right;font-family:"Barlow Condensed";font-weight:800;font-size:22px;white-space:nowrap}
+.cut .bar{background:var(--org)}
+table{border-collapse:collapse;width:100%;margin-top:14px;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Barlow Condensed";font-size:17px}
+code{background:var(--pale);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere;font-size:14px}
+.alt code{background:var(--bg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:16px}
+.card{border:2px dashed var(--line);border-radius:10px;padding:16px;background:var(--bg)}
+.card b{display:block;font-family:"Barlow Condensed";font-size:20px;color:var(--org)}
+.kpis{display:flex;flex-wrap:wrap;gap:28px;margin-top:18px}
+.kpis div{font-family:"Barlow Condensed";font-size:clamp(30px,4vw,44px);font-weight:800;line-height:1}
+.kpis span{display:block;font:600 14px Barlow;opacity:.85;margin-top:4px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band hero"><div class="in">
+<h1>Passo 1: de 1 milhão de linhas para uma base confiável</h1>
+<p>O que o script <code style="background:#ffffff26;color:#fff">limpar_dados.py</code> faz, mostrado em diagramas: de onde vêm os dados, o que foi filtrado, o que se cruza com o quê e quais colunas foram criadas.</p>
+<div class="kpis"><div>771.451<span>voos válidos (Azul, Gol, Latam)</span></div><div>5.176<span>atrasos de 2h a 4h</span></div><div>1.394<span>atrasos acima de 4h</span></div><div>11.663<span>cancelamentos</span></div></div>
+</div></header>
+<nav class="scroll"><a href="#fluxo">Fluxo</a><a href="#filtros">Filtros</a><a href="#confianca">Regra de confiança</a><a href="#cruzamentos">Cruzamentos</a><a href="#colunas">Colunas novas</a><a href="#segmentos">Segmentos de gasto</a><a href="#problemas">Problemas encontrados</a></nav>
+
+<section class="band" id="fluxo"><div class="in">
+<h2>O caminho dos dados</h2>
+<p class="lead">Cinco bases da ANAC entram, o script filtra e padroniza, e saem sete arquivos limpos. Os brutos nunca são alterados.</p>
+<figure>
+<svg class="d" viewBox="0 0 1000 470" role="img" aria-label="Cinco bases brutas passam pelo script de limpeza e viram sete arquivos tratados">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Barlow" font-size="13" fill="currentColor">
+<text x="0" y="20" font-weight="600" font-size="14">BRUTOS (da ANAC)</text>
+<text x="800" y="20" font-weight="600" font-size="14">TRATADOS (saída)</text>
+<g fill="none" stroke="currentColor" stroke-width="1.4">
+<rect x="0" y="40" width="200" height="56" rx="6"/><rect x="0" y="120" width="200" height="56" rx="6"/><rect x="0" y="200" width="200" height="56" rx="6"/><rect x="0" y="280" width="200" height="56" rx="6"/><rect x="0" y="360" width="200" height="56" rx="6"/>
+</g>
+<text x="12" y="64" font-weight="600">VRA (12 meses)</text><text x="12" y="84" opacity=".7">voo a voo, previsto x real</text>
+<text x="12" y="144" font-weight="600">Microdados BASICA</text><text x="12" y="164" opacity=".7">passageiros por trecho</text>
+<text x="12" y="224" font-weight="600">Microdados COMBINADA</text><text x="12" y="244" opacity=".7">grupos dentro do voo</text>
+<text x="12" y="304" font-weight="600">Estatísticos + Tarifas</text><text x="12" y="324" opacity=".7">média por rota e mês</text>
+<text x="12" y="384" font-weight="600">Consumidor.gov</text><text x="12" y="404" opacity=".7">reclamações</text>
+<rect x="400" y="150" width="200" height="170" rx="10" fill="var(--sky)"/>
+<text x="500" y="200" text-anchor="middle" fill="#fff" font-weight="600" font-size="15">limpar_dados.py</text>
+<text x="500" y="228" text-anchor="middle" fill="#fff">filtra empresas e tipo</text>
+<text x="500" y="248" text-anchor="middle" fill="#fff">padroniza nº do voo</text>
+<text x="500" y="268" text-anchor="middle" fill="#fff">calcula atraso</text>
+<text x="500" y="288" text-anchor="middle" fill="#fff">marca os gatilhos</text>
+<g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#a)">
+<path d="M200 68 C300 68 320 180 398 190"/><path d="M200 148 C300 148 330 210 398 215"/><path d="M200 228 L398 235"/><path d="M200 308 C300 308 330 260 398 260"/><path d="M200 388 C300 388 320 300 398 290"/>
+</g>
+<g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="800" y="40" width="200" height="40" rx="6" stroke="var(--sky)" stroke-width="2.4"/><rect x="800" y="92" width="200" height="40" rx="6"/><rect x="800" y="144" width="200" height="40" rx="6"/><rect x="800" y="196" width="200" height="40" rx="6"/><rect x="800" y="248" width="200" height="40" rx="6"/><rect x="800" y="300" width="200" height="40" rx="6"/><rect x="800" y="352" width="200" height="40" rx="6" stroke="var(--org)"/><rect x="800" y="404" width="200" height="40" rx="6"/></g>
+<text x="812" y="65" font-weight="600">vra_2025_limpo</text>
+<text x="812" y="117">pax_trecho_2025</text>
+<text x="812" y="169">pax_grupos_2025</text>
+<text x="812" y="221">pax_medio_rota_mes</text>
+<text x="812" y="273">tarifa_media_rota_mes</text>
+<text x="812" y="325">reclamacoes_2025</text>
+<text x="812" y="377" fill="var(--org)">vra_2025_suspeitos</text>
+<text x="812" y="429">relatorio_limpeza</text>
+<g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#a)">
+<path d="M600 190 C700 190 700 60 798 60"/><path d="M600 210 C700 210 720 112 798 112"/><path d="M600 230 C700 230 720 164 798 164"/><path d="M600 250 C720 250 740 216 798 216"/><path d="M600 268 L798 268"/><path d="M600 285 C720 285 740 320 798 320"/><path d="M600 300 C700 300 720 372 798 372" stroke="var(--org)"/><path d="M600 312 C680 330 700 424 798 424"/>
+</g>
+</g></svg>
+<figcaption>O VRA é a base central (destaque azul). Os voos com erro de registro não são apagados: vão para um arquivo separado (laranja), para você poder conferir.</figcaption>
+</figure>
+</div></section>
+
+<section class="band alt" id="filtros"><div class="in">
+<h2>Funil de filtros do VRA</h2>
+<p class="lead">Cada barra é o que sobra depois de um filtro. A largura é proporcional ao número de voos.</p>
+<div class="funnel" id="funil"></div>
+</div></section>
+
+<section class="band" id="confianca"><div class="in">
+<h2>Regra de confiança: corrigir quando é seguro, separar quando não é</h2>
+<p class="lead">Cada voo passa por estas perguntas, em ordem. Só os voos de alta confiança e os corrigidos entram na análise. Os suspeitos ficam guardados numa tabela própria, com o motivo.</p>
+<figure>
+<svg class="d" viewBox="0 0 1000 470" role="img" aria-label="Árvore de decisão: voo sem horário previsto vai para suspeitos; cancelado é alta confiança; atraso entre menos 1h e 20h é alta confiança; erro de dias inteiros com duração coerente é corrigido; o resto é suspeito">
+<defs><marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Barlow" font-size="13" fill="currentColor">
+<g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="0" y="20" width="250" height="56" rx="28"/><rect x="0" y="130" width="250" height="56" rx="6"/><rect x="0" y="240" width="250" height="56" rx="6"/><rect x="0" y="350" width="250" height="70" rx="6"/></g>
+<text x="125" y="44" text-anchor="middle" font-weight="600">Tem horário previsto?</text><text x="125" y="62" text-anchor="middle" opacity=".75">772.751 voos</text>
+<text x="125" y="154" text-anchor="middle" font-weight="600">Foi cancelado?</text><text x="125" y="172" text-anchor="middle" opacity=".75">cancelamento é fato registrado</text>
+<text x="125" y="264" text-anchor="middle" font-weight="600">Atraso entre -1h e +20h?</text><text x="125" y="282" text-anchor="middle" opacity=".75">faixa plausível</text>
+<text x="125" y="374" text-anchor="middle" font-weight="600">Erro de dias inteiros?</text><text x="125" y="392" text-anchor="middle" opacity=".75">sobra até 1h depois de tirar os dias</text><text x="125" y="408" text-anchor="middle" opacity=".75">e a duração do voo bate</text>
+<rect x="560" y="20" width="200" height="56" rx="6" fill="var(--org)"/><text x="660" y="44" text-anchor="middle" fill="#fff" font-weight="600">SUSPEITO · 1.232</text><text x="660" y="62" text-anchor="middle" fill="#fff">sem como medir atraso</text>
+<rect x="800" y="130" width="200" height="166" rx="6" fill="var(--sky)"/><text x="900" y="200" text-anchor="middle" fill="#fff" font-weight="600" font-size="15">ALTA</text><text x="900" y="222" text-anchor="middle" fill="#fff">771.072 voos</text><text x="900" y="242" text-anchor="middle" fill="#fff">entra na análise</text>
+<rect x="560" y="350" width="200" height="70" rx="6" fill="var(--sky)" opacity=".75"/><text x="660" y="378" text-anchor="middle" fill="#fff" font-weight="600">CORRIGIDO · 379</text><text x="660" y="398" text-anchor="middle" fill="#fff">horário real ajustado</text>
+<rect x="800" y="350" width="200" height="70" rx="6" fill="var(--org)"/><text x="900" y="378" text-anchor="middle" fill="#fff" font-weight="600">SUSPEITO · 68</text><text x="900" y="398" text-anchor="middle" fill="#fff">59 adiantados · 9 acima de 20h</text>
+<g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#t)">
+<path d="M250 48 L558 48"/><path d="M125 76 L125 128"/>
+<path d="M250 158 L798 158"/><path d="M125 186 L125 238"/>
+<path d="M250 268 L798 268"/><path d="M125 296 L125 348"/>
+<path d="M250 385 L558 385"/><path d="M660 420 L660 445 L900 445 L900 422"/>
+</g>
+<g font-size="12" font-weight="600"><text x="270" y="40">não</text><text x="133" y="108">sim</text><text x="270" y="150">sim</text><text x="133" y="218">não</text><text x="270" y="260">sim</text><text x="133" y="328">não</text><text x="270" y="377">sim</text><text x="770" y="462">não</text></g>
+</g></svg>
+<figcaption>Exemplo de correção: o Azul 2612 (Rio Branco → Confins) aparece partindo cerca de 24h antes do previsto, sempre com a mesma duração de voo. É a data registrada errada: o script soma 1 dia aos horários reais e o atraso volta a ser de minutos. Exemplo de suspeito: um voo que "partiu" 2h30 antes do previsto provavelmente teve o horário mudado sem atualizar o registro, então não dá para confiar no atraso.</figcaption>
+</figure>
+<p class="lead" style="margin-top:20px">A regra também vale para os passageiros: voo achado nos microdados usa o número real; voo cancelado, ou realizado sem registro nos microdados, usa a média da rota e fica marcado como estimado.</p>
+</div></section>
+
+<section class="band" id="cruzamentos"><div class="in">
+<h2>O que se cruza com o quê, e por qual chave</h2>
+<p class="lead">No passo 1 as bases ficam prontas e com as chaves padronizadas. A junção de verdade acontece no MySQL (passo 2). A única já testada é VRA com BASICA.</p>
+<figure>
+<svg class="d" viewBox="0 0 1000 400" role="img" aria-label="O VRA no centro se liga a quatro bases por chaves diferentes; a ligação com a BASICA foi testada e casa 99,6 por cento">
+<defs><marker id="b" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6"><circle cx="5" cy="5" r="4" fill="currentColor"/></marker></defs>
+<g font-family="Barlow" font-size="13" fill="currentColor">
+<rect x="400" y="160" width="200" height="80" rx="10" fill="var(--sky)"/>
+<text x="500" y="196" text-anchor="middle" fill="#fff" font-weight="600" font-size="16">VRA limpo</text><text x="500" y="218" text-anchor="middle" fill="#fff">1 linha = 1 trecho</text>
+<g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="0" y="20" width="230" height="64" rx="6" stroke="var(--sky)" stroke-width="2.4"/><rect x="770" y="20" width="230" height="64" rx="6" stroke-dasharray="5 4"/><rect x="0" y="316" width="230" height="64" rx="6" stroke-dasharray="5 4"/><rect x="770" y="316" width="230" height="64" rx="6" stroke-dasharray="5 4"/></g>
+<text x="14" y="46" font-weight="600">pax_trecho (BASICA)</text><text x="14" y="68">passageiros reais do voo</text>
+<text x="784" y="46" font-weight="600">pax_medio_rota_mes</text><text x="784" y="68">passageiros dos cancelados</text>
+<text x="14" y="342" font-weight="600">tarifa_media_rota_mes</text><text x="14" y="364">custo de realocar</text>
+<text x="784" y="342" font-weight="600">reclamacoes_2025</text><text x="784" y="364">satisfação (pergunta 5)</text>
+<g stroke="currentColor" stroke-width="1.4" fill="none"><path d="M230 52 C330 52 340 180 400 185" stroke="var(--sky)" stroke-width="2.4"/><path d="M770 52 C670 52 660 180 600 185" stroke-dasharray="5 4"/><path d="M230 348 C330 348 340 220 400 215" stroke-dasharray="5 4"/><path d="M770 348 C670 348 660 220 600 215" stroke-dasharray="5 4"/></g>
+<text x="250" y="105" font-weight="600" fill="var(--sky)">empresa + nº do voo + data + origem + destino</text><text x="250" y="124" fill="var(--sky)">testado: casa 99,6%</text>
+<text x="750" y="140" text-anchor="end">empresa + origem + destino + mês</text>
+<text x="250" y="292">origem + destino + mês</text>
+<text x="750" y="292" text-anchor="end">empresa + mês (não tem voo nem rota)</text>
+</g></svg>
+<figcaption>Linha cheia azul: junção já testada. Tracejada: chave preparada, junção feita no MySQL. A COMBINADA se liga ao VRA por empresa + nº do voo + data e serve para não contar duas vezes o passageiro que fica a bordo em voos com escala.</figcaption>
+</figure>
+</div></section>
+
+<section class="band alt" id="colunas"><div class="in">
+<h2>Colunas criadas no VRA</h2>
+<p class="lead">Nenhuma delas existe no arquivo da ANAC. Cada uma responde a uma pergunta do projeto.</p>
+<table class="stack"><thead><tr><th>Coluna</th><th>Como é calculada</th><th>Usa</th><th>Para quê</th></tr></thead><tbody id="cols"></tbody></table>
+</div></section>
+
+<section class="band" id="segmentos"><div class="in">
+<h2>Do atraso ao segmento de gasto</h2>
+<p class="lead">Cada voo cai numa faixa. A faixa liga os gatilhos da Resolução 400, e cada gatilho é um dos seus segmentos.</p>
+<figure>
+<svg class="d" viewBox="0 0 1000 300" role="img" aria-label="Faixas de atraso ligadas aos segmentos alimentação, hospedagem e realocação">
+<defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Barlow" font-size="13" fill="currentColor">
+<g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="0" y="20" width="220" height="50" rx="6"/><rect x="0" y="90" width="220" height="50" rx="6" stroke="var(--org)"/><rect x="0" y="160" width="220" height="50" rx="6" stroke="var(--org)"/><rect x="0" y="230" width="220" height="50" rx="6" stroke="var(--org)"/></g>
+<text x="14" y="50">até 2h: nenhum gasto</text>
+<text x="14" y="113" font-weight="600">2h a 4h</text><text x="14" y="131">5.176 voos</text>
+<text x="14" y="183" font-weight="600">acima de 4h</text><text x="14" y="201">1.394 voos</text>
+<text x="14" y="253" font-weight="600">cancelado</text><text x="14" y="271">11.663 voos</text>
+<rect x="720" y="40" width="280" height="56" rx="8" fill="var(--sky)"/><rect x="720" y="122" width="280" height="56" rx="8" fill="var(--sky)"/><rect x="720" y="204" width="280" height="56" rx="8" fill="var(--sky)"/>
+<text x="736" y="64" fill="#fff" font-weight="600">Alimentação</text><text x="736" y="84" fill="#fff">gera_alimentacao</text>
+<text x="736" y="146" fill="#fff" font-weight="600">Hospedagem + transporte</text><text x="736" y="166" fill="#fff">gera_hospedagem (só se à noite)</text>
+<text x="736" y="228" fill="#fff" font-weight="600">Realocação</text><text x="736" y="248" fill="#fff">gera_realocacao</text>
+<g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#c)"><path d="M220 115 C470 115 470 68 718 68"/><path d="M220 185 C470 185 470 70 718 72"/><path d="M220 255 C470 255 470 74 718 76"/><path d="M220 188 C470 188 470 150 718 150" stroke-dasharray="5 4"/><path d="M220 258 C470 258 470 154 718 154" stroke-dasharray="5 4"/><path d="M220 191 C470 191 470 230 718 230"/><path d="M220 261 C470 261 470 234 718 234"/></g>
+<text x="470" y="290" text-anchor="middle" opacity=".75">tracejado = só quando o horário cai entre 21h e 6h (premissa de pernoite)</text>
+</g></svg>
+<figcaption>O valor em reais de cada segmento entra no passo 3, multiplicando esses eventos pelos passageiros e pelas premissas de custo.</figcaption>
+</figure>
+</div></section>
+
+<section class="band alt" id="problemas"><div class="in">
+<h2>Problemas encontrados e o que foi decidido</h2>
+<div class="cards" id="probs"></div>
+</div></section>
+
+<script>{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n.toLocaleString('pt-BR');
+const F=[["VRA 2025, todas as linhas",1006113,"todas as empresas, nacionais e estrangeiras",0],
+["Só Azul, Gol e Latam",839467,"as três grandes do mercado doméstico",0],
+["Só domésticos (tipo de linha N e C)",789209,"N = nacional, C = regional; tira voos internacionais",0],
+["Só regulares (DI 0)",772761,"tira voos extras, fretados e de posicionamento",0],
+["Sem registros duplicados",772751,"10 linhas repetidas do mesmo trecho; quando havia CANCELADO e REALIZADO, ficou o REALIZADO",0],
+["Voos válidos (alta confiança + corrigidos)",771451,"379 voos tiveram a data corrigida; 1.300 de baixa confiança vão para a tabela de suspeitos e ficam fora da análise",1]];
+const max=F[0][1];
+document.getElementById('funil').innerHTML=F.map(f=>`<div class="row${f[3]?' cut':''}"><div><div class="bar" style="width:${Math.max(30,f[1]/max*100)}%">${esc(f[0])}</div></div><div class="num">${fmt(f[1])}</div><div class="why">${esc(f[2])}</div></div>`).join('');
+const C=[["voo","nº do voo sem zeros à esquerda (\"0820\" vira \"820\")","Número Voo","casar com os microdados, que não têm os zeros"],
+["data_ref","data da partida prevista","Partida Prevista","voo cancelado não tem partida real; é a data usada em todas as junções"],
+["atraso_min","partida real menos partida prevista, em minutos","Partida Real e Prevista","medir os atrasos (pergunta 1)"],
+["faixa","até 2h, 2h a 4h, acima de 4h ou cancelado","atraso_min e Situação","os limites da Resolução 400"],
+["gera_alimentacao","1 se atraso acima de 2h ou cancelado","faixa","segmento alimentação"],
+["gera_realocacao","1 se atraso acima de 4h ou cancelado","faixa","segmento realocação"],
+["gera_hospedagem","1 se gera realocação e o horário cai entre 21h e 6h","faixa e horário","segmento hospedagem (premissa de pernoite)"],
+["rota, mes, dia_semana, hora_prevista","partes da data e da origem e destino","Partida Prevista, Origem, Destino","mostrar onde e quando os eventos se concentram (pergunta 3)"],
+["ordem_no_dia","posição do voo entre os voos da empresa naquele aeroporto, no dia","Partida Prevista e Origem","os últimos voos do dia viram pernoite"],
+["tem_voo_proprio_depois","1 se a empresa tem outro voo na mesma rota, mais tarde, no mesmo dia","o próprio VRA cruzado com ele mesmo","realocação barata (voo próprio) ou cara (concorrente)"],
+["confianca","ALTA, CORRIGIDO ou SUSPEITO, pela regra de confiança","horários previsto e real","só ALTA e CORRIGIDO entram na análise"],["correcao_dias","quantos dias foram somados ou tirados dos horários reais (0 se não corrigiu)","atraso_min e duração do voo","rastrear cada correção"],["motivo_suspeito","por que o voo foi para a tabela de suspeitos","atraso_min e horários","transparência da limpeza"]];
+document.getElementById('cols').innerHTML=C.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('');
+const P=[["Justificativa vazia","O Código Justificativa vem \"N/A\" em 100% dos voos de 2025.","Decisão: \"onde agir\" é por rota, aeroporto, horário e dia, separado por segmento de gasto."],
+["Voos no dia errado","Ex.: Azul 2612 com partida real cerca de 24h antes da prevista; Gol 9173 cerca de 48h depois.","Decisão: se o erro for de dias inteiros e a duração do voo bater, corrigimos (379 voos). O resto vai para os suspeitos."],
+["Classificação diferente","Um voo regular no VRA aparece como \"extra sem HOTRAN\" nos microdados.","Decisão: nos microdados não filtramos por tipo; quem define o recorte é o VRA. A junção passou de 93% para 99,6%."],
+["Arquivo disfarçado","Os arquivos de tarifas terminam em .CSV, mas são ZIPs.","Decisão: o script detecta e abre o ZIP sozinho."],
+["Horário vazio escrito","Horários ausentes vêm como o texto \"null\".","Decisão: convertidos para vazio antes do cálculo do atraso."],
+["Pasta duplicada","F:\\dados\\brutos e F:\\dados\\tratados são uma cópia antiga e parcial.","Decisão: o script usa só F:\\dados\\dados."]];
+document.getElementById('probs').innerHTML=P.map(p=>`<div class="card"><b>${esc(p[0])}</b><p style="margin:.4em 0">${esc(p[1])}</p><p style="margin:0;color:var(--mute)">${esc(p[2])}</p></div>`).join('');
+}</script>
+</body></html>

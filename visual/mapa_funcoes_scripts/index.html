@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa das funções</title>
+<meta name="claude:search" content="Mapa visual das funções de dois scripts Python de um projeto de análise de dados de voos: a limpeza dos dados e a carga no banco MySQL. Cada função aparece como uma parada numa linha de rota, com o que entra, o que faz e o que sai. Inclui como ler um bloco comentado e como trocar os arquivos.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE didático e calmo, para quem não programa
+   IDEA mapa de linhas de um aeroporto: cada script é uma linha, cada função é uma parada
+   PICTURE duas linhas de rota verticais com paradas numeradas, entradas e saídas como etiquetas
+   COLOUR marinho dominante, teal de destaque, azul-céu de apoio, amarelo só para o que é gravado em arquivo
+   TYPE Nunito 800 + Nunito Sans
+   LAYOUT capa marinha com logo e selo de teste; depois uma faixa por script; no celular tudo empilha */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0A1A2E);--ink:light-dark(#0B2440,#EEF3F8);--navy:light-dark(#0B3A6E,#8CCDEA);--teal:light-dark(#069CA7,#3FC4CC);--blue:#3E87BC;--sky:light-dark(#8CCDEA,#2b5d86);--cream:light-dark(#F3E9D9,#12263d);--mute:light-dark(#4F647C,#a9b9cc);--yel:#FBC15E;--line:light-dark(#d6e3ee,#24415f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Nunito,system-ui,sans-serif;font-weight:800;line-height:1.08;letter-spacing:-.01em;margin:0 0 .35em;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,36px);color:var(--navy)}h3{font-size:19px}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1240px;margin:0 auto}
+.hero{background:#0B3A6E;color:#fff}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:center}
+.hero p{max-width:62ch;margin:.3em 0;font-size:17px}
+.logo{background:#fff;border-radius:18px;padding:12px 16px;width:200px}.logo img{width:100%;display:block}
+.seal{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.seal span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px}
+.seal b{color:#8CCDEA}
+.scroll{display:flex;gap:20px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-weight:700;background:var(--bg)}
+.scroll a{color:var(--teal);text-decoration:none;flex:none}
+@media(min-width:900px){.scroll{position:sticky;top:0;z-index:2}}
+.alt{background:var(--cream)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end;margin-bottom:22px}
+.head p{margin:0;color:var(--mute)}
+code,.fn{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+.route{position:relative;display:grid;gap:14px;padding-left:46px}
+.route::before{content:"";position:absolute;left:17px;top:8px;bottom:8px;width:6px;border-radius:3px;background:var(--navy)}
+.stop{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 20px}
+.stop::before{content:attr(data-n);position:absolute;left:-46px;top:12px;width:40px;height:40px;border-radius:50%;background:var(--teal);color:#fff;border:4px solid var(--bg);display:grid;place-items:center;font:800 15px Nunito,sans-serif}
+.stop.help::before{background:var(--sky);color:#0B2440}
+.stop .fn{font-weight:700;color:var(--navy);font-size:16px;overflow-wrap:anywhere}
+.stop .what{margin:2px 0 0}
+.io{display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;margin:2px 4px 2px 0;background:color-mix(in srgb,var(--blue) 16%,transparent);white-space:nowrap}
+.tag.file{background:var(--yel);color:#3d2a00;font-weight:700}
+.tag.new{background:color-mix(in srgb,var(--teal) 20%,transparent)}
+.lbl{color:var(--mute);font-weight:700;margin-right:4px}
+.subs{grid-column:1/-1;display:grid;gap:8px;margin-top:6px;padding:10px 0 0 14px;border-top:1px dashed var(--line);border-left:4px solid var(--sky)}
+.sub{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4px 20px;font-size:15px}
+.sub .fn{font-size:14.5px}
+.key{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 18px;font-size:14.5px;color:var(--mute)}
+.anat{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+pre{background:#0B2440;color:#e9f1f8;border-radius:14px;padding:16px;overflow-x:auto;font-size:14px;line-height:1.5;margin:0}
+pre .c{color:#8CCDEA}pre .d{color:#FBC15E}pre .k{color:#3FC4CC;font-weight:700}
+.notes{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.notes li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start}
+.dot{width:24px;height:24px;border-radius:50%;margin-top:2px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:s}
+.step{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}
+.step h3{color:var(--navy)}
+.step p{margin:.2em 0}
+.ok{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px;margin-top:18px}
+.ok div{border-left:5px solid var(--teal);padding:4px 12px}
+.ok b{display:block;font:800 26px Nunito,sans-serif;color:var(--navy)}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:760px){.hero .in,.head,.anat,.steps{grid-template-columns:minmax(0,1fr)}.logo{width:150px;order:-1}.stop,.sub{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+
+<section class="band hero"><div class="in">
+  <div>
+    <h1>Os dois scripts, função por função</h1>
+    <p>Cada script virou uma linha de paradas. Cada parada é uma função com um só trabalho, e no código ela tem um comentário em português dizendo o que faz, com quais colunas e por quê.</p>
+    <div class="seal"><span>Resultado <b>idêntico</b> ao original</span><span><b>9</b> CSVs iguais byte a byte</span><span><b>13</b> tabelas e views iguais no banco</span></div>
+  </div>
+  <div class="logo"><img src="logo.webp" alt="Acolhe Aero"></div>
+</div></section>
+
+<nav class="scroll"><a href="#limpar">Passo 1 · limpar_dados.py</a><a href="#carregar">Passo 2 · carregar_mysql.py</a><a href="#ler">Como ler um bloco</a><a href="#trocar">Como trocar os arquivos</a></nav>
+
+<section class="band" id="limpar"><div class="in">
+  <div class="head"><div><h2>Passo 1: limpar_dados.py</h2></div><p>A função <code>executar_tudo()</code> roda as paradas de cima para baixo. Arquivos brutos entram, arquivos limpos saem em <code>dados/tratados</code>.</p></div>
+  <div class="key"><span><span class="tag">coluna ou base</span> o que entra</span><span><span class="tag new">coluna nova</span> o que a função cria</span><span><span class="tag file">arquivo</span> o que é gravado</span></div>
+  <div class="route" id="r1"></div>
+</div></section>
+
+<section class="band alt" id="carregar"><div class="in">
+  <div class="head"><div><h2>Passo 2: carregar_mysql.py</h2></div><p>A função <code>main()</code> monta o banco em estrela: primeiro as pontas (dimensões), depois o centro (fato), depois as tabelas de apoio e as views.</p></div>
+  <div class="route" id="r2"></div>
+</div></section>
+
+<section class="band" id="ler"><div class="in">
+  <h2>Como ler um bloco do código</h2>
+  <div class="anat">
+<pre><span class="k">def</span> filtrar_recorte_vra(v):
+    <span class="d">"""Mantém só os voos que fazem parte do estudo.
+      todas as linhas
+        └─ empresa em AZU/GLO/TAM
+             └─ tipo_linha em N/C   (doméstico)
+                  └─ codigo_di = 0  (regular)
+    """</span>
+    v = v[v.empresa.isin(EMPRESAS)]
+    anotar(<span class="d">"Só Azul, Gol e Latam"</span>, len(v))
+    ...
+    <span class="c"># .copy() cria uma tabela independente</span>
+    v = v[v.codigo_di.isin(DI_REGULAR)].copy()
+    <span class="k">return</span> v</pre>
+    <ul class="notes">
+      <li><span class="dot" style="background:#3FC4CC"></span><div><b>def nome(...)</b> abre a função. O nome diz o trabalho dela.</div></li>
+      <li><span class="dot" style="background:#FBC15E"></span><div><b>Texto entre """ """</b> é a explicação da função: o que faz, com quais colunas, por quê, e às vezes um exemplo ou desenho.</div></li>
+      <li><span class="dot" style="background:#8CCDEA"></span><div><b>Linha com #</b> é um comentário sobre a linha de baixo. O Python ignora.</div></li>
+      <li><span class="dot" style="background:#0B3A6E;border:2px solid #8CCDEA"></span><div><b>return</b> devolve a tabela pronta para a próxima parada.</div></li>
+      <li><span class="dot" style="background:#3E87BC"></span><div><b>Parâmetros</b> (empresas, limites de 2h e 4h, pernoite, senha do MySQL) ficam todos no topo do arquivo. Para mudar o recorte, mexa só lá.</div></li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band alt" id="trocar"><div class="in">
+  <h2>Os arquivos já foram trocados em F:\dados</h2>
+  <div class="steps">
+    <div class="step"><h3>O que mudou</h3><p><code>limpar_dados.py</code> e <code>carregar_mysql.py</code> agora são as versões comentadas.</p></div>
+    <div class="step"><h3>Backup</h3><p>As versões antigas ficaram ao lado, como <code>limpar_dados_original.py</code> e <code>carregar_mysql_original.py</code>.</p></div>
+    <div class="step"><h3>Como rodar</h3><p>Igual a antes:<br><code>.venv\Scripts\activate</code><br><code>python limpar_dados.py</code><br><code>python carregar_mysql.py</code></p></div>
+  </div>
+  <div class="ok">
+    <div><b>9 de 9</b>CSVs de saída iguais byte a byte</div>
+    <div><b>13 de 13</b>tabelas e views com as mesmas linhas</div>
+    <div><b>0</b>diferenças nas mensagens da tela</div>
+  </div>
+  <p><small>Teste feito com dados de exemplo no formato da ANAC (8 mil voos com todos os casos: duplicatas, datas erradas, suspeitos, cancelados, tarifas em ZIP), rodando a versão original e a nova lado a lado num MySQL de teste.</small></p>
+  <footer>Projeto final ANAC 2025 · Acolhe Aero</footer>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tags=(a,cls)=>(a||[]).map(t=>`<span class="tag ${cls||''}">${esc(t)}</span>`).join('');
+const io=s=>`<div class="io">${s.in?`<div><span class="lbl">entra</span>${tags(s.in)}</div>`:''}${s.new?`<div><span class="lbl">cria</span>${tags(s.new,'new')}</div>`:''}${s.out?`<div><span class="lbl">grava</span>${tags(s.out,'file')}</div>`:''}</div>`;
+const card=(s,i)=>`<div class="stop ${s.help?'help':''}" data-n="${s.help?'+':i+1}"><div><div class="fn">${esc(s.fn)}</div><p class="what">${esc(s.what)}</p></div>${io(s)}${s.subs?`<div class="subs">${s.subs.map(u=>`<div class="sub"><div><div class="fn">${esc(u.fn)}</div>${esc(u.what)}</div>${io(u)}</div>`).join('')}</div>`:''}</div>`;
+const r1=[
+ {fn:"limpar_vra()",what:"Base central: 1 linha = 1 trecho voado ou cancelado.",in:["12 CSVs do VRA 2025"],out:["vra_2025_limpo.csv","vra_2025_suspeitos.csv"],subs:[
+  {fn:"ler_arquivos_vra()",what:"Junta os 12 meses e dá nomes curtos às colunas.",new:["empresa","voo","origem","destino","partida_prevista","..."]},
+  {fn:"filtrar_recorte_vra()",what:"Funil: Azul, Gol e Latam, doméstico, regular.",in:["empresa","tipo_linha N/C","codigo_di 0"]},
+  {fn:"converter_colunas_vra()",what:"Texto vira data e hora; voo sem zeros à esquerda.",new:["cancelado","atraso_min","atraso_chegada_min"]},
+  {fn:"remover_duplicatas_vra()",what:"Mesmo trecho no mesmo dia, CANCELADO e REALIZADO: fica o REALIZADO.",in:["empresa + voo + data_ref + origem + destino"],new:["data_ref"]},
+  {fn:"corrigir_datas_erradas()",what:"Erro de dias inteiros com duração certa: desloca o horário real.",new:["confianca ALTA/CORRIGIDO","correcao_dias"]},
+  {fn:"separar_suspeitos()",what:"Erros sem conserto saem da análise, com o motivo.",new:["motivo_suspeito","SUSPEITO"],out:["vra_2025_suspeitos.csv"]},
+  {fn:"adicionar_fuso_local()",what:"O VRA vem em horário de Brasília; converte a partida para a hora local da origem (UF do aeroporto).",new:["fuso_origem","partida_prevista_local","partida_real_local","data_local"]},
+  {fn:"classificar_resolucao_400()",what:"Gatilhos da Res. 400: mais de 2h, mais de 4h, cancelado, pernoite das 21h às 6h (hora local).",new:["faixa","gera_alimentacao","gera_hospedagem","gera_realocacao"]},
+  {fn:"criar_colunas_de_apoio()",what:"Onde e quando: mês, hora, rota, ordem do voo no dia, voo próprio mais tarde.",new:["ano_mes","mes","dia_semana","hora_prevista","rota","ordem_no_dia","voos_no_dia_origem","tem_voo_proprio_depois"]}]},
+ {fn:"limpar_basica(vra)",what:"Passageiros reais por trecho. Só etapas domésticas; soma por trecho.",in:["microdados BASICA","nr_voo sem zeros"],out:["pax_trecho_2025.csv"],subs:[
+  {fn:"ler_microdados()",what:"Lê em blocos de 500 mil linhas, só Azul, Gol e Latam."},
+  {fn:"conferir_casamento_vra_basica()",what:"Conta quantos voos do VRA acharam passageiros (vai para o relatório).",in:["empresa + voo + data_ref + origem + destino"]}]},
+ {fn:"limpar_combinada()",what:"Grupos de passageiros dentro do voo (embarque para desembarque), para não contar duas vezes.",in:["microdados COMBINADA"],new:["tipo_grupo"],out:["pax_grupos_2025.csv"]},
+ {fn:"limpar_estatisticos()",what:"Média de passageiros por voo da rota no mês. Serve para os cancelados.",in:["Dados Estatísticos 2025"],new:["pax_medio_por_voo","ocupacao"],out:["pax_medio_rota_mes.csv"]},
+ {fn:"limpar_tarifas()",what:"Tarifa média ponderada por rota e mês. Abre os .CSV que na verdade são ZIP.",in:["Tarifas domésticas"],new:["tarifa_media"],out:["tarifa_media_rota_mes.csv"]},
+ {fn:"limpar_reclamacoes()",what:"Só Azul, Gol e Latam e só os 4 problemas de atraso, cancelamento e assistência.",in:["Consumidor.gov"],new:["empresa (de-para)"],out:["reclamacoes_2025.csv"]},
+ {fn:"salvar_relatorio()",what:"O funil de linhas de cada etapa, para o slide.",out:["relatorio_limpeza.csv"]},
+ {help:1,fn:"anotar() · salvar() · normalizar_voo()",what:"Ajudantes usados por várias paradas: registrar contagem, gravar CSV, tirar zeros do nº do voo."}];
+const r2=[
+ {fn:"conectar()",what:"Abre a conexão com o MySQL (usuário e senha no topo do arquivo)."},
+ {fn:"recriar_banco()",what:"Apaga o banco anac_projeto, cria de novo e cria as 10 tabelas vazias.",new:["10 tabelas"]},
+ {fn:"carregar_dimensoes()",what:"As pontas da estrela, antes do fato, por causa das chaves estrangeiras.",subs:[
+  {fn:"carregar_dim_empresa()",what:"3 linhas fixas: AZU, GLO, TAM.",new:["dim_empresa"]},
+  {fn:"carregar_dim_aeroporto()",what:"Aeroportos de origem e destino dos Estatísticos, mais os que só existem no VRA. A cidade vem do cadastro oficial de aeródromos da ANAC.",in:["Estatísticos","cadastro de aeródromos ANAC"],new:["dim_aeroporto","cidade"]},
+  {fn:"ler_cidades_aerodromos()",what:"Código OACI vira icao, Município Servido vira cidade (ex.: SBSG atende Natal). Baixa o cadastro sozinho se faltar.",in:["Código OACI","Município Servido"],new:["cidade"],out:["brutos/aerodromos/AerodromosPublicos.csv"]},
+  {fn:"carregar_dim_calendario()",what:"1 linha por dia, com feriado e alta temporada.",new:["dim_calendario"]}]},
+ {fn:"carregar_fato()",what:"O centro da estrela: cada voo com seus passageiros.",in:["vra_2025_limpo.csv"],new:["fato_voo"],subs:[
+  {fn:"montar_fato()",what:"Realizado e achado nos microdados: passageiros reais. Senão: média da rota no mês.",in:["pax_trecho_2025.csv","pax_medio_rota_mes.csv"],new:["pax_total","pax_estimado"]}]},
+ {fn:"carregar_outras_tabelas()",what:"Cada CSV vai quase direto para sua tabela.",in:["suspeitos","grupos","médias","tarifas","premissas","reclamações"],new:["voo_suspeito","grupo_passageiros","pax_medio_rota_mes","tarifa_rota_mes","premissa_custo","reclamacao"]},
+ {fn:"criar_views()",what:"Consultas salvas: custo piso e teto por voo (agora com a cidade de origem e destino), totais por empresa, reclamações por mês.",new:["vw_evento_completo","origem_cidade","destino_cidade","vw_resumo_empresa","vw_reclamacao_empresa_mes"]},
+ {fn:"mostrar_resumo()",what:"Imprime a vw_resumo_empresa na tela, para conferir."},
+ {help:1,fn:"ler() · inserir() · inteiro() · executar_varios()",what:"Ajudantes: ler CSV, enviar linhas em lotes de 5 mil, texto para inteiro, rodar vários comandos SQL."}];
+document.getElementById('r1').innerHTML=r1.map(card).join('');
+document.getElementById('r2').innerHTML=r2.map(card).join('');
+}
+</script>
+</body></html>

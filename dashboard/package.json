@@ -1,0 +1,17 @@
+{
+  "name": "dashboard-acolhe-aero",
+  "version": "1.0.0",
+  "description": "API + dashboard do projeto ANAC (Acolhe Aero) lendo o MySQL local",
+  "main": "servidor.js",
+  "private": true,
+  "scripts": {
+    "start": "node --env-file=config.env servidor.js",
+    "criar-usuario": "node --env-file=config.env criar_usuario_leitura.js"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "chart.js": "^4.6.3",
+    "express": "^5.3.0",
+    "mysql2": "^3.26.6"
+  }
+}

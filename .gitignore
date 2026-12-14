@@ -1,0 +1,14 @@
+# Bibliotecas do Node (baixadas pelo 1_preparar.bat)
+node_modules/
+
+# Senhas: o arquivo real fica só no seu PC (use config.env.exemplo como modelo)
+config.env
+
+# Arquivos temporários do Python
+__pycache__/
+*.pyc
+.venv/
+
+# Dados da ANAC (vários GB; baixados direto do portal)
+dados/
+scripts/dados/

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como usar o dashboard · Acolhe Aero</title>
+<style>
+  :root { --marinho:#0B3A6E; --teal:#069CA7; --ceu:#8CCDEA; --amarelo:#FBC15E; --creme:#F3E9D9; --tinta:#0B2440; --cinza:#4F647C; }
+  body { margin:0; background:#FBF7F0; color:var(--tinta); font:15px/1.5 "Nunito Sans", Calibri, Arial, sans-serif; }
+  main { max-width:980px; margin:0 auto; padding:24px; }
+  h1, h2 { font-family:Nunito, "Arial Rounded MT Bold", Arial, sans-serif; color:var(--marinho); }
+  h1 { margin:0 0 4px; } h2 { margin:34px 0 10px; }
+  .sub { color:var(--cinza); margin:0 0 20px; }
+  .cartao { background:#fff; border:1px solid #E3E8EE; border-radius:14px; padding:18px; margin-bottom:14px; }
+  svg { width:100%; height:auto; display:block; }
+  svg text { font-family:"Nunito Sans", Arial, sans-serif; }
+  .passos { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:14px; }
+  .passo { background:#fff; border:1px solid #E3E8EE; border-top:5px solid var(--teal); border-radius:14px; padding:14px 16px; }
+  .passo .n { font:800 2rem Nunito, Arial; color:var(--teal); line-height:1; }
+  .passo h3 { margin:6px 0; color:var(--marinho); font-family:Nunito, Arial; }
+  .passo.opc { border-top-color:var(--amarelo); }
+  .passo.opc .n { color:#A86A00; }
+  code, kbd { background:var(--creme); padding:1px 6px; border-radius:5px; font-size:.9em; }
+  ul { padding-left:20px; margin:6px 0; } li { margin:3px 0; }
+  table { border-collapse:collapse; width:100%; font-size:.9rem; }
+  td, th { text-align:left; padding:6px 8px; border-bottom:1px solid #E3E8EE; vertical-align:top; }
+  th { color:var(--cinza); }
+  .aviso { background:#FFF3DC; border:1px solid var(--amarelo); border-radius:10px; padding:10px 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dashboard Acolhe Aero: como ligar</h1>
+  <p class="sub">O banco fica no seu PC. Um pequeno servidor (Node.js) lê o MySQL e mostra o dashboard. Se quiser mostrar para alguém de fora, um túnel leva só o dashboard para a internet.</p>
+
+  <!-- ===================== DIAGRAMA 1: COMO FUNCIONA ===================== -->
+  <h2>Como funciona</h2>
+  <div class="cartao">
+  <svg viewBox="0 0 940 330" role="img" aria-label="Diagrama: navegador, túnel, servidor e MySQL">
+    <defs>
+      <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4F647C"/></marker>
+    </defs>
+    <!-- caixa do PC -->
+    <rect x="300" y="20" width="625" height="290" rx="18" fill="#F3E9D9" stroke="#0B3A6E" stroke-width="2"/>
+    <text x="320" y="48" font-size="15" font-weight="800" fill="#0B3A6E">SEU PC (Windows, F:\dados)</text>
+
+    <!-- você, local -->
+    <rect x="330" y="70" width="170" height="70" rx="12" fill="#fff" stroke="#3E87BC" stroke-width="2"/>
+    <text x="415" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#0B2440">Seu navegador</text>
+    <text x="415" y="120" text-anchor="middle" font-size="12" fill="#4F647C">localhost:3000</text>
+
+    <!-- cloudflared -->
+    <rect x="330" y="205" width="170" height="80" rx="12" fill="#fff" stroke="#FBC15E" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <text x="415" y="236" text-anchor="middle" font-size="14" font-weight="700" fill="#0B2440">cloudflared</text>
+    <text x="415" y="255" text-anchor="middle" font-size="12" fill="#4F647C">túnel (opcional)</text>
+    <text x="415" y="272" text-anchor="middle" font-size="11" fill="#A86A00">3_abrir_tunel.bat</text>
+
+    <!-- servidor -->
+    <rect x="555" y="120" width="170" height="110" rx="12" fill="#fff" stroke="#069CA7" stroke-width="2.5"/>
+    <text x="640" y="150" text-anchor="middle" font-size="14" font-weight="700" fill="#0B2440">servidor.js</text>
+    <text x="640" y="170" text-anchor="middle" font-size="12" fill="#4F647C">API + dashboard</text>
+    <text x="640" y="188" text-anchor="middle" font-size="12" fill="#4F647C">porta 3000</text>
+    <text x="640" y="215" text-anchor="middle" font-size="11" fill="#069CA7">2_iniciar_dashboard.bat</text>
+
+    <!-- mysql -->
+    <rect x="775" y="120" width="130" height="110" rx="12" fill="#0B3A6E"/>
+    <text x="840" y="152" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">MySQL 8.4</text>
+    <text x="840" y="172" text-anchor="middle" font-size="12" fill="#8CCDEA">anac_projeto</text>
+    <text x="840" y="190" text-anchor="middle" font-size="12" fill="#8CCDEA">res_*, vw_analise_voo</text>
+    <text x="840" y="214" text-anchor="middle" font-size="11" fill="#FBC15E">porta 3306 fechada</text>
+
+    <!-- setas -->
+    <path d="M500,105 C530,105 530,150 553,155" fill="none" stroke="#4F647C" stroke-width="2" marker-end="url(#seta)"/>
+    <path d="M500,245 C530,245 530,205 553,200" fill="none" stroke="#4F647C" stroke-width="2" marker-end="url(#seta)"/>
+    <line x1="725" y1="175" x2="772" y2="175" stroke="#4F647C" stroke-width="2" marker-end="url(#seta)"/>
+    <text x="748" y="166" text-anchor="middle" font-size="10" fill="#4F647C">SELECT</text>
+    <text x="748" y="194" text-anchor="middle" font-size="10" fill="#069CA7">só leitura</text>
+
+    <!-- internet -->
+    <rect x="15" y="190" width="200" height="110" rx="14" fill="#fff" stroke="#8CCDEA" stroke-width="2"/>
+    <text x="115" y="220" text-anchor="middle" font-size="14" font-weight="700" fill="#0B2440">Professor / banca</text>
+    <text x="115" y="240" text-anchor="middle" font-size="12" fill="#4F647C">celular ou notebook</text>
+    <text x="115" y="262" text-anchor="middle" font-size="11" fill="#069CA7">https://….trycloudflare.com</text>
+    <text x="115" y="282" text-anchor="middle" font-size="11" fill="#A86A00">pede senha (se ligada)</text>
+    <line x1="215" y1="245" x2="327" y2="245" stroke="#4F647C" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#seta)"/>
+    <text x="270" y="236" text-anchor="middle" font-size="11" fill="#4F647C">internet</text>
+    <text x="115" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#0B3A6E">Ninguém de fora</text>
+    <text x="115" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#0B3A6E">fala com o MySQL:</text>
+    <text x="115" y="98" text-anchor="middle" font-size="12" fill="#4F647C">só com o servidor.js,</text>
+    <text x="115" y="115" text-anchor="middle" font-size="12" fill="#4F647C">que só sabe LER.</text>
+  </svg>
+  </div>
+
+  <!-- ===================== PASSO A PASSO ===================== -->
+  <h2>Passo a passo</h2>
+  <div class="passos">
+    <div class="passo">
+      <div class="n">0</div>
+      <h3>Instalar o Node.js (uma vez)</h3>
+      <ul>
+        <li><a href="https://nodejs.org" target="_blank">nodejs.org</a> → botão <b>LTS</b> → instalar com "Next".</li>
+        <li>Precisa ser a versão 22 ou mais nova.</li>
+        <li>O MySQL já está instalado e o <code>analisar_dados.py</code> já rodou.</li>
+      </ul>
+    </div>
+    <div class="passo">
+      <div class="n">1</div>
+      <h3>Preparar (uma vez)</h3>
+      <ul>
+        <li>Pasta <code>F:\dados\dashboard</code> → dois cliques em <b>1_preparar.bat</b>.</li>
+        <li>Ele baixa as bibliotecas e pede a <b>senha do root</b> do MySQL (Enter = <code>root</code>).</li>
+        <li>Fim: <i>"Usuário dashboard_leitura criado"</i>.</li>
+      </ul>
+    </div>
+    <div class="passo">
+      <div class="n">2</div>
+      <h3>Ligar o dashboard (toda vez)</h3>
+      <ul>
+        <li>Dois cliques em <b>2_iniciar_dashboard.bat</b>.</li>
+        <li>O navegador abre em <code>http://localhost:3000</code>.</li>
+        <li>Deixe a janela preta aberta. Fechar = desligar.</li>
+      </ul>
+    </div>
+    <div class="passo opc">
+      <div class="n">3</div>
+      <h3>Mostrar para fora (opcional)</h3>
+      <ul>
+        <li>Com o passo 2 aberto, dois cliques em <b>3_abrir_tunel.bat</b>.</li>
+        <li>Na 1ª vez ele instala o <code>cloudflared</code>; feche e abra de novo.</li>
+        <li>Copie o link <code>https://….trycloudflare.com</code> da janela e mande.</li>
+        <li>O link muda a cada vez que o túnel é aberto.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="aviso"><b>Antes de abrir o túnel:</b> no <code>config.env</code>, preencha <code>DASHBOARD_SENHA=</code> (ex.: <code>DASHBOARD_SENHA=acolhe2026</code>) e reinicie o passo 2. Quem abrir o link vai precisar dessa senha (o usuário pode ser qualquer um).</p>
+
+  <!-- ===================== DIAGRAMA 2: ROTAS DA API ===================== -->
+  <h2>O que a API lê de cada tabela</h2>
+  <div class="cartao">
+  <svg viewBox="0 0 940 380" role="img" aria-label="Rotas da API e tabelas do MySQL">
+    <g font-size="12">
+      <text x="20" y="22" font-weight="800" fill="#0B3A6E" font-size="13">Bloco do dashboard</text>
+      <text x="320" y="22" font-weight="800" fill="#069CA7" font-size="13">Rota da API</text>
+      <text x="620" y="22" font-weight="800" fill="#0B3A6E" font-size="13">Tabela / view no MySQL</text>
+    </g>
+    <g id="linhas" font-size="12" fill="#0B2440"></g>
+    <!-- linhas desenhadas abaixo -->
+    <g font-size="12">
+      <!-- 1 -->
+      <rect x="15" y="38" width="260" height="30" rx="8" fill="#fff" stroke="#E3E8EE"/><text x="27" y="58">1 O problema (pergunta 1)</text>
+      <rect x="315" y="38" width="240" height="30" rx="8" fill="#E6F6F7"/><text x="327" y="58">/api/resumo</text>
+      <rect x="615" y="38" width="310" height="30" rx="8" fill="#0B3A6E"/><text x="627" y="58" fill="#fff">res_q1_total_empresa + res_q4_economia_empresa</text>
+      <!-- 2 -->
+      <rect x="15" y="78" width="260" height="30" rx="8" fill="#fff" stroke="#E3E8EE"/><text x="27" y="98">2 Quem atrasa (pergunta 2)</text>
+      <rect x="315" y="78" width="240" height="30" rx="8" fill="#E6F6F7"/><text x="327" y="98">/api/companhias</text>
+      <rect x="615" y="78" width="310" height="30" rx="8" fill="#0B3A6E"/><text x="627" y="98" fill="#fff">res_q6_empresa, res_q6_empresa_mes</text>
+      <!-- 3 -->
+      <rect x="15" y="118" width="260" height="30" rx="8" fill="#fff" stroke="#E3E8EE"/><text x="27" y="138">3 Onde (pergunta 3)</text>
+      <rect x="315" y="118" width="240" height="30" rx="8" fill="#E6F6F7"/><text x="327" y="138">/api/aeroportos</text>
+      <rect x="615" y="118" width="310" height="30" rx="8" fill="#0B3A6E"/><text x="627" y="138" fill="#fff">res_q7_top10_aeroportos, res_q7_mapa_calor</text>
+      <!-- 4 -->
+      <rect x="15" y="158" width="260" height="30" rx="8" fill="#fff" stroke="#E3E8EE"/><text x="27" y="178">4 Quando (pergunta 4)</text>
+      <rect x="315" y="158" width="240" height="30" rx="8" fill="#E6F6F7"/><text x="327" y="178">/api/horarios, /api/segmentos</text>
+      <rect x="615" y="158" width="310" height="30" rx="8" fill="#0B3A6E"/><text x="627" y="178" fill="#fff">res_q2_mapa_calor, res_q2_segmento_onde, res_q3</text>
+      <!-- 5 -->
+      <rect x="15" y="198" width="260" height="30" rx="8" fill="#fff" stroke="#E3E8EE"/><text x="27" y="218">6 A solução (perguntas 6 e 7)</text>
+      <rect x="315" y="198" width="240" height="30" rx="8" fill="#E6F6F7"/><text x="327" y="218">/api/economia</text>
+      <rect x="615" y="198" width="310" height="30" rx="8" fill="#0B3A6E"/><text x="627" y="218" fill="#fff">res_q4_economia_empresa, res_q4_economia_alvos</text>
+      <!-- 6 -->
+      <rect x="15" y="238" width="260" height="30" rx="8" fill="#fff" stroke="#E3E8EE"/><text x="27" y="258">5 O passageiro sente (pergunta 5)</text>
+      <rect x="315" y="238" width="240" height="30" rx="8" fill="#E6F6F7"/><text x="327" y="258">/api/reclamacoes</text>
+      <rect x="615" y="238" width="310" height="30" rx="8" fill="#0B3A6E"/><text x="627" y="258" fill="#fff">res_q5_reclamacoes_mes, res_q5_correlacao</text>
+      <!-- 7 -->
+      <rect x="15" y="278" width="260" height="30" rx="8" fill="#fff" stroke="#FBC15E" stroke-width="2"/><text x="27" y="298">Explorar voo a voo (filtros livres)</text>
+      <rect x="315" y="278" width="240" height="30" rx="8" fill="#E6F6F7"/><text x="327" y="298">/api/explorar</text>
+      <rect x="615" y="278" width="310" height="30" rx="8" fill="#069CA7"/><text x="627" y="298" fill="#fff">vw_analise_voo (771 mil voos)</text>
+      <!-- 8 -->
+      <rect x="15" y="318" width="260" height="30" rx="8" fill="#fff" stroke="#E3E8EE"/><text x="27" y="338">Premissas e conferência</text>
+      <rect x="315" y="318" width="240" height="30" rx="8" fill="#E6F6F7"/><text x="327" y="338">/api/premissas</text>
+      <rect x="615" y="318" width="310" height="30" rx="8" fill="#0B3A6E"/><text x="627" y="338" fill="#fff">premissa, res_conferencia_anac</text>
+    </g>
+    <g stroke="#4F647C" stroke-width="1.5">
+      <line x1="275" y1="53" x2="315" y2="53"/><line x1="555" y1="53" x2="615" y2="53"/>
+      <line x1="275" y1="93" x2="315" y2="93"/><line x1="555" y1="93" x2="615" y2="93"/>
+      <line x1="275" y1="133" x2="315" y2="133"/><line x1="555" y1="133" x2="615" y2="133"/>
+      <line x1="275" y1="173" x2="315" y2="173"/><line x1="555" y1="173" x2="615" y2="173"/>
+      <line x1="275" y1="213" x2="315" y2="213"/><line x1="555" y1="213" x2="615" y2="213"/>
+      <line x1="275" y1="253" x2="315" y2="253"/><line x1="555" y1="253" x2="615" y2="253"/>
+      <line x1="275" y1="293" x2="315" y2="293"/><line x1="555" y1="293" x2="615" y2="293"/>
+      <line x1="275" y1="333" x2="315" y2="333"/><line x1="555" y1="333" x2="615" y2="333"/>
+    </g>
+    <text x="20" y="370" font-size="11" fill="#4F647C">Os filtros do topo (companhia, custo realista × obrigação legal) vão para a API como ?empresa=AZU&amp;nivel=realista.</text>
+  </svg>
+  </div>
+
+  <!-- ===================== ARQUIVOS ===================== -->
+  <h2>Arquivos da pasta</h2>
+  <div class="cartao">
+  <table>
+    <tr><th>Arquivo</th><th>Para quê</th></tr>
+    <tr><td><code>1_preparar.bat</code> · <code>2_iniciar_dashboard.bat</code> · <code>3_abrir_tunel.bat</code></td><td>os três botões do passo a passo</td></tr>
+    <tr><td><code>config.env</code></td><td>usuário e senha do MySQL só leitura, porta, senha do dashboard</td></tr>
+    <tr><td><code>servidor.js</code></td><td>a API: cada rota /api/... faz um SELECT</td></tr>
+    <tr><td><code>banco.js</code></td><td>conexão com o MySQL + cache de 10 min</td></tr>
+    <tr><td><code>explorar_memoria.js</code></td><td>ao ligar, lê os voos uma vez para a memória (~1 min); depois o Explorar voos responde na hora. Rodou o analisar_dados.py de novo? Reinicie o servidor.</td></tr>
+    <tr><td><code>criar_usuario_leitura.js</code></td><td>cria o usuário <code>dashboard_leitura</code> (só SELECT)</td></tr>
+    <tr><td><code>publico/</code></td><td>a página: <code>index.html</code>, <code>estilo.css</code>, <code>app.js</code> (gráficos), logo</td></tr>
+    <tr><td><code>node_modules/</code></td><td>bibliotecas baixadas pelo passo 1 (não mexer)</td></tr>
+  </table>
+  </div>
+
+  <!-- ===================== PROBLEMAS ===================== -->
+  <h2>Se algo der errado</h2>
+  <div class="cartao">
+  <table>
+    <tr><th>Mensagem</th><th>O que fazer</th></tr>
+    <tr><td>"Node.js não encontrado"</td><td>instalar o Node LTS (passo 0) e abrir o .bat de novo</td></tr>
+    <tr><td>"Não consegui entrar no MySQL" / "sem conexão com o banco"</td><td>MySQL ligado? (Serviços do Windows → MySQL84). Rodou o passo 1?</td></tr>
+    <tr><td>"Access denied for user 'root'"</td><td>senha do root errada no passo 1</td></tr>
+    <tr><td>"EADDRINUSE 3000"</td><td>o dashboard já está aberto em outra janela; feche-a (ou troque <code>PORTA</code> no config.env)</td></tr>
+    <tr><td>Rodei o <code>analisar_dados.py</code> de novo e o dashboard não mudou</td><td>feche e abra o passo 2 (limpa o cache de 10 min)</td></tr>
+    <tr><td>Link do túnel não abre</td><td>a janela do passo 2 precisa estar aberta junto com a do passo 3</td></tr>
+  </table>
+  </div>
+</main>
+</body>
+</html>
