@@ -1,0 +1,56 @@
+# Publica o site do projeto no GitHub Pages a cada push na main.
+#
+#   site/index.html            -> página inicial (links para tudo)
+#   apresentacao/, visual/     -> mapa do projeto, briefing e mapas de cada etapa
+#   dashboard/pages/           -> dashboard (pasta gerada no PC pelo "node gerar_estaticos.js")
+#
+# O config_api.json (endereço do túnel, gravado pelo 3_abrir_tunel.bat) muda
+# toda vez que o túnel abre; ele é lido direto pela API do GitHub, então não
+# precisa republicar o site por causa dele.
+name: Publicar site (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - config_api.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Montar a pasta do site
+        run: |
+          mkdir -p _site
+          cp site/index.html _site/
+          cp -r apresentacao visual _site/
+          if [ -f dashboard/pages/index.html ]; then
+            cp -r dashboard/pages _site/dashboard
+          else
+            mkdir -p _site/dashboard
+            cp site/dashboard_em_breve.html _site/dashboard/index.html
+          fi
+          touch _site/.nojekyll
+          du -sh _site
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,141 @@
+/*
+================================================================================
+ gerar_estaticos.js  -  monta a versão do dashboard para o GitHub Pages
+================================================================================
+
+ POR QUE EXISTE
+   O GitHub Pages só hospeda arquivos (HTML, CSS, JS, JSON): não roda o Node
+   nem enxerga o MySQL do seu PC. Então este script "fotografa" as respostas
+   da API em arquivos .json. A página no Pages lê essas fotos quando o seu PC
+   está desligado, e lê a API ao vivo (pelo túnel) quando ele está ligado.
+
+      MySQL ──► servidor.js (rotas) ──► gerar_estaticos.js ──► pages/dados/*.json
+                                                              pages/index.html ...
+
+ O QUE GERA (pasta F:\dados\dashboard\pages\  =  o site inteiro do Pages)
+   pages/index.html, app.js, estilo.css, logo.png   cópia da pasta publico
+   pages/vendor/chart.umd.min.js                     biblioteca dos gráficos
+   pages/dados/<rota>_<filtros>.json                 uma resposta por combinação
+        ex.: resumo_empresa-GLO_nivel-realista.json
+   pages/dados/explorar_cubo.json                    Explorar resumido (cia × mês × aeroporto × faixa)
+   pages/dados/manifesto.json                        data em que foi gerado
+
+ COMO RODAR
+   node gerar_estaticos.js        (não precisa do servidor ligado; não pede nada)
+   Termina com código 0 se deu certo e 1 se deu erro.
+   Chamado todo dia pelo F:\dados\atualizar_dados.py depois de atualizar o banco.
+
+ QUEM CHAMA QUEM
+   main()
+     |-- lê o config.env (usuário e senha do MySQL)
+     |-- criarApp(pool)              as MESMAS rotas do servidor.js
+     |-- memoria.carregar(pool)      voos na memória (usa o cache/ se o banco não mudou)
+     |-- liga num endereço local temporário e pede cada combinação de filtros
+     |-- grava os .json + copia a página
+================================================================================
+*/
+
+const fs = require("fs");
+const path = require("path");
+
+// Lê o config.env mesmo quando chamado só com "node gerar_estaticos.js"
+try { process.loadEnvFile(path.join(__dirname, "config.env")); } catch { /* já carregado ou sem arquivo */ }
+
+const { criarPool } = require("./banco");
+const { criarApp } = require("./servidor");
+const memoria = require("./explorar_memoria");
+
+const PASTA_SAIDA = path.join(__dirname, "pages");
+const PASTA_DADOS = path.join(PASTA_SAIDA, "dados");
+
+// Valores de cada filtro (os mesmos que a página manda para a API)
+const EMPRESAS = ["", "AZU", "GLO", "TAM"];          // "" = todas (e também o Comparar)
+const NIVEIS = ["realista", "obrigacao_legal"];
+const DIMENSOES = ["aeroporto", "rota", "mes", "dia_semana", "faixa_horaria"];
+
+/**
+ * Nome do arquivo de uma resposta. A página (app.js, função arquivoEstatico)
+ * usa EXATAMENTE a mesma regra para achar o arquivo:
+ *   ("/api/resumo", {empresa:"GLO", nivel:"realista"}) -> "resumo_empresa-GLO_nivel-realista.json"
+ *   ("/api/companhias", {})                            -> "companhias.json"
+ */
+function arquivoEstatico(caminho, params) {
+  const partes = Object.entries(params)
+    .filter(([, v]) => v !== "" && v != null)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}-${String(v).replace(/[^A-Za-z0-9]/g, "")}`);
+  return [caminho.replace("/api/", ""), ...partes].join("_") + ".json";
+}
+
+/** Todas as combinações que a página pode pedir. */
+function pedidos() {
+  const lista = [["/api/filtros", {}], ["/api/companhias", {}], ["/api/reclamacoes", {}], ["/api/premissas", {}]];
+  for (const empresa of EMPRESAS) {
+    lista.push(["/api/aeroportos", { empresa }], ["/api/horarios", { empresa }]);
+    for (const nivel of NIVEIS) {
+      lista.push(["/api/resumo", { empresa, nivel }], ["/api/economia", { empresa, nivel }]);
+      for (const dimensao of DIMENSOES) lista.push(["/api/segmentos", { empresa, dimensao, nivel }]);
+    }
+  }
+  return lista;
+}
+
+/** Copia uma pasta inteira (sem subpastas de dados antigos). */
+function copiarPasta(origem, destino) {
+  fs.mkdirSync(destino, { recursive: true });
+  for (const nome of fs.readdirSync(origem)) {
+    const de = path.join(origem, nome), para = path.join(destino, nome);
+    if (fs.statSync(de).isDirectory()) copiarPasta(de, para);
+    else fs.copyFileSync(de, para);
+  }
+}
+
+async function main() {
+  const inicio = Date.now();
+  const pool = criarPool();
+  const app = criarApp(pool);
+
+  console.log("[1/4] Lendo os voos (cache/ se o banco não mudou; senão MySQL, ~1-2 min)...");
+  await memoria.carregar(pool);
+
+  console.log("[2/4] Pedindo cada combinação de filtros à API...");
+  const servidor = await new Promise((ok) => { const s = app.listen(0, "127.0.0.1", () => ok(s)); });
+  const base = `http://127.0.0.1:${servidor.address().port}`;
+  fs.rmSync(PASTA_DADOS, { recursive: true, force: true });
+  fs.mkdirSync(PASTA_DADOS, { recursive: true });
+  const lista = pedidos();
+  for (const [caminho, params] of lista) {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== ""));
+    const resp = await fetch(`${base}${caminho}${qs.size ? "?" + qs : ""}`);
+    if (!resp.ok) throw new Error(`${caminho} ${qs} respondeu ${resp.status}`);
+    fs.writeFileSync(path.join(PASTA_DADOS, arquivoEstatico(caminho, params)), await resp.text());
+  }
+  servidor.close();
+  console.log(`      ${lista.length} arquivos .json`);
+
+  console.log("[3/4] Explorar: cubo companhia × mês × aeroporto × faixa...");
+  const c = memoria.cubo();
+  fs.writeFileSync(path.join(PASTA_DADOS, "explorar_cubo.json"), JSON.stringify(c));
+  console.log(`      ${c.linhas.length.toLocaleString("pt-BR")} linhas (de ${memoria.situacao.voos.toLocaleString("pt-BR")} voos)`);
+  fs.writeFileSync(path.join(PASTA_DADOS, "manifesto.json"),
+    JSON.stringify({ gerado_em: new Date().toISOString(), voos: memoria.situacao.voos, arquivos: lista.length }));
+
+  console.log("[4/4] Copiando a página e a biblioteca de gráficos...");
+  copiarPasta(path.join(__dirname, "publico"), PASTA_SAIDA);
+  fs.mkdirSync(path.join(PASTA_SAIDA, "vendor"), { recursive: true });
+  fs.copyFileSync(path.join(__dirname, "node_modules", "chart.js", "dist", "chart.umd.min.js"),
+    path.join(PASTA_SAIDA, "vendor", "chart.umd.min.js"));
+  fs.writeFileSync(path.join(PASTA_SAIDA, ".nojekyll"), "");   // Pages entrega os arquivos como estão
+
+  await pool.end();
+  console.log(`✔ Pronto em ${((Date.now() - inicio) / 1000).toFixed(0)} s: ${PASTA_SAIDA}`);
+}
+
+if (require.main === module) {
+  main().then(() => process.exit(0)).catch((erro) => {
+    console.error("✘ Falhou:", erro.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { arquivoEstatico };

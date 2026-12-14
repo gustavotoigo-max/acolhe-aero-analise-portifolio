@@ -21,6 +21,8 @@
  ---------------------------------
    iniciar()
      |-- abre o "pool" de conexões com o MySQL (banco.js)
+     |-- criarApp()              monta rotas + página (também usado pelo gerar_estaticos.js)
+     |-- liberarPages()          deixa a página do GitHub Pages ler a API (CORS)
      |-- memoria.carregar()      lê os voos do Explorar para a memória (explorar_memoria.js)
      |-- protegerComSenha()      senha opcional para quem vem de fora
      |-- rotas /api/...          cada uma chama consultar() do banco.js
@@ -52,6 +54,8 @@ const memoria = require("./explorar_memoria");
 // ------------------------------------------------------------------------------
 const PORTA = Number(process.env.PORTA || 3000);
 const SENHA_DASHBOARD = process.env.DASHBOARD_SENHA || ""; // vazio = sem senha
+// Endereço da página no GitHub Pages: só ela pode ler a API de outro site (CORS)
+const ORIGEM_PAGES = (process.env.ORIGEM_PAGES || "https://gustavotoigo-max.github.io").replace(/\/$/, "");
 
 // Listas fixas usadas para conferir o que chega na URL.
 // Nunca colamos texto da URL direto no SQL: ou ele está nestas listas,
@@ -118,6 +122,24 @@ function rota(fn) {
       res.status(500).json({ erro: "Falha ao consultar o banco. Veja a janela do servidor." });
     }
   };
+}
+
+/**
+ * Libera a página do GitHub Pages a ler esta API (e só ela).
+ * O navegador bloqueia um site de ler dados de outro, a menos que o outro
+ * responda "Access-Control-Allow-Origin: <site>". Aqui respondemos isso só
+ * para o endereço do Pages (ORIGEM_PAGES no config.env).
+ *
+ *   github.io (página) ──fetch──► túnel ──► servidor.js ──► MySQL
+ *                      ◄── JSON + "pode, github.io" ──
+ */
+function liberarPages(req, res, next) {
+  if (req.headers.origin === ORIGEM_PAGES) {
+    res.set("Access-Control-Allow-Origin", ORIGEM_PAGES);
+    res.set("Vary", "Origin");
+    if (req.method === "OPTIONS") return res.sendStatus(204);
+  }
+  next();
 }
 
 /**
@@ -395,15 +417,24 @@ function registrarRotas(app, pool) {
 // ------------------------------------------------------------------------------
 // INÍCIO
 // ------------------------------------------------------------------------------
-async function iniciar() {
-  const pool = criarPool();
+/**
+ * Monta o servidor (rotas + arquivos da página) sem ligá-lo.
+ * Usado aqui embaixo e também pelo gerar_estaticos.js.
+ */
+function criarApp(pool) {
   const app = express();
-
+  app.use(liberarPages);
   app.use(protegerComSenha);
   registrarRotas(app, pool);
   app.use("/vendor", express.static(path.join(__dirname, "node_modules", "chart.js", "dist")));
   // no-cache: o navegador sempre confere se a página/app.js mudaram (evita ver versão velha após atualizar)
   app.use(express.static(path.join(__dirname, "publico"), { setHeaders: (res) => res.set("Cache-Control", "no-cache") }));
+  return app;
+}
+
+async function iniciar() {
+  const pool = criarPool();
+  const app = criarApp(pool);
 
   // Confere o banco antes de anunciar que está tudo certo
   try {
@@ -426,4 +457,8 @@ async function iniciar() {
   });
 }
 
-iniciar();
+module.exports = { criarApp, EMPRESAS, SEGMENTOS };
+
+// Só liga o servidor quando este arquivo é rodado direto (npm start),
+// não quando o gerar_estaticos.js o usa como peça.
+if (require.main === module) iniciar();

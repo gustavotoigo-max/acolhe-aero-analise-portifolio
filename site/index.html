@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acolhe Aero · Projeto final de Análise de Dados</title>
+<link rel="icon" href="visual/logo_acolhe_aero_icone.png">
+<style>
+:root{--marinho:#0B3A6E;--teal:#069CA7;--ceu:#8CCDEA;--amarelo:#FBC15E;--creme:#F3E9D9;--tinta:#0B2440;--cinza:#4F647C}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.55 "Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tinta);background:#FBF7F0}
+main{max-width:1040px;margin:0 auto;padding:40px 22px 60px}
+header{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+header img{width:230px;max-width:60%}
+.sub{color:var(--teal);font-weight:700;letter-spacing:.06em;font-size:13px;text-transform:uppercase}
+h1{font-family:Nunito,"Nunito Sans",system-ui,sans-serif;font-weight:800;color:var(--marinho);font-size:clamp(30px,5vw,44px);line-height:1.1;margin:6px 0 10px}
+p.lead{max-width:62ch;margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:36px}
+a.card{display:flex;flex-direction:column;background:#fff;border:2px solid #E3E8EE;border-top:6px solid var(--teal);border-radius:16px;padding:22px;text-decoration:none;color:inherit;transition:transform .15s,box-shadow .15s}
+a.card:hover,a.card:focus-visible{transform:translateY(-3px);box-shadow:0 10px 28px rgba(11,58,110,.12);outline:none}
+a.card.m{border-top-color:var(--marinho)}a.card.c{border-top-color:var(--amarelo)}
+.card h2{font-family:Nunito,system-ui,sans-serif;font-weight:800;color:var(--marinho);font-size:23px;margin:0 0 6px}
+.card p{margin:0 0 14px;color:var(--cinza)}
+.card span{margin-top:auto;color:var(--teal);font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:34px}
+.nums div{background:var(--creme);border-radius:14px;padding:16px 18px}
+.nums b{display:block;font:800 30px/1.1 Nunito,system-ui,sans-serif;color:var(--marinho)}
+.nums .e b{color:#A86A00}
+footer{margin-top:44px;color:var(--cinza);font-size:14px}
+footer a{color:var(--teal)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img src="visual/logo_acolhe_aero.png" alt="Logo Acolhe Aero">
+  <div>
+    <div class="sub">Projeto final · Análise de Dados · dados abertos ANAC 2025</div>
+    <h1>Quanto custa um passageiro esperando no aeroporto?</h1>
+    <p class="lead">Quando um voo atrasa mais de 2 horas ou é cancelado, a Resolução ANAC 400 obriga a companhia a cuidar do passageiro. Este projeto mede isso voo a voo na Azul, na Gol e na Latam, para a Acolhe Aero, uma empresa fictícia que faria esse atendimento.</p>
+  </div>
+</header>
+
+<div class="nums">
+  <div><b>771 mil</b>voos domésticos regulares analisados</div>
+  <div><b>2,2 mi</b>passageiros passaram dos limites da Res. 400</div>
+  <div class="e"><b>R$ 312 mi</b>custo provável por ano (estimativa)</div>
+  <div class="e"><b>R$ 161 mi</b>economia provável com a Acolhe Aero</div>
+</div>
+
+<div class="cards">
+  <a class="card" href="dashboard/">
+    <h2>Dashboard</h2>
+    <p>A história em 6 capítulos, com filtros por companhia, e a aba Explorar voos.</p>
+    <span>Abrir o dashboard →</span>
+  </a>
+  <a class="card m" href="apresentacao/mapa_projeto_anac.html">
+    <h2>Mapa do projeto</h2>
+    <p>Tudo o que foi feito, do pedido da cliente ao dashboard: limpeza, banco, análises e como o dashboard chega ao banco. Navegue com zoom.</p>
+    <span>Abrir o mapa →</span>
+  </a>
+  <a class="card c" href="visual/briefing_cliente.html">
+    <h2>Briefing da cliente</h2>
+    <p>O pedido da Acolhe Aero: perguntas, critérios de aceite e a linha do tempo do projeto.</p>
+    <span>Abrir o briefing →</span>
+  </a>
+</div>
+
+<footer>
+  A Acolhe Aero, a cliente e seus contatos são fictícios, criados para o curso. Fonte dos dados: ANAC, dados abertos.
+  · Código e explicação completa no <a href="https://github.com/gustavotoigo-max/acolhe-aero-analise-portifolio">GitHub</a>.
+</footer>
+</main>
+</body>
+</html>

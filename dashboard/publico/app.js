@@ -86,11 +86,104 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 // ---------------------------------------------------------------------------
 // CONVERSA COM A API
 // ---------------------------------------------------------------------------
+//
+// A página funciona de 3 jeitos (decidido em decidirModo(), ao abrir):
+//
+//   aberta no PC (localhost) ou pelo link do túnel  ──► API na mesma origem (ao vivo)
+//   aberta no GitHub Pages, PC ligado + túnel       ──► API do PC pelo túnel (ao vivo)
+//   aberta no GitHub Pages, PC desligado            ──► arquivos dados/*.json (estático)
+//
+// O endereço do túnel muda a cada vez: o abrir_tunel.js grava o endereço novo
+// no arquivo config_api.json do repositório, e a página lê esse arquivo.
+const REPO_CONFIG = "gustavotoigo-max/acolhe-aero-analise-portifolio";
+const modo = { base: "", estatico: false, remoto: false, manifesto: null };
+
+/** fetch que desiste depois de "ms" milissegundos. */
+function buscarComPrazo(url, opcoes = {}, ms = 4000) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, { ...opcoes, signal: ctrl.signal }).finally(() => clearTimeout(t));
+}
+
+async function decidirModo() {
+  const h = location.hostname;
+  if (h === "localhost" || h === "127.0.0.1" || h.endsWith(".trycloudflare.com")) return;   // API aqui mesmo
+  try {
+    const cfg = await buscarComPrazo(`https://api.github.com/repos/${REPO_CONFIG}/contents/config_api.json?ref=main`,
+      { headers: { Accept: "application/vnd.github.raw+json" } }).then((r) => (r.ok ? r.json() : null));
+    const api = cfg && cfg.api ? String(cfg.api).replace(/\/$/, "") : "";
+    if (api && (await buscarComPrazo(api + "/api/saude", {}, 5000).then((r) => r.ok).catch(() => false))) {
+      modo.base = api; modo.remoto = true; return;
+    }
+  } catch { /* sem config ou PC desligado: segue para o estático */ }
+  modo.estatico = true;
+  modo.manifesto = await fetch("dados/manifesto.json").then((r) => r.json()).catch(() => null);
+}
+
+/**
+ * Nome do arquivo estático de uma resposta. MESMA regra do gerar_estaticos.js:
+ *   ("/api/resumo", {empresa:"GLO", nivel:"realista"}) -> "resumo_empresa-GLO_nivel-realista.json"
+ */
+function arquivoEstatico(caminho, params) {
+  const partes = Object.entries(params)
+    .filter(([, v]) => v !== "" && v != null)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}-${String(v).replace(/[^A-Za-z0-9]/g, "")}`);
+  return [caminho.replace("/api/", ""), ...partes].join("_") + ".json";
+}
+
 async function buscar(caminho, params = {}) {
+  if (modo.estatico) {
+    if (caminho === "/api/explorar") return explorarEstatico(params);
+    const resp = await fetch("dados/" + arquivoEstatico(caminho, params));
+    if (!resp.ok) throw new Error("arquivo estático não encontrado");
+    return resp.json();
+  }
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null));
-  const resp = await fetch(caminho + (qs.toString() ? "?" + qs : ""));
+  const resp = await fetch(modo.base + caminho + (qs.toString() ? "?" + qs : ""));
   if (!resp.ok) throw new Error((await resp.json().catch(() => ({}))).erro || resp.statusText);
   return resp.json();
+}
+
+/**
+ * Explorar sem o PC: soma o "cubo" dados/explorar_cubo.json
+ * (companhia × mês × aeroporto de origem × faixa horária). Devolve o mesmo
+ * formato da rota /api/explorar. Destino, rota e dia da semana não estão no cubo.
+ */
+let cubo = null;
+async function explorarEstatico(p) {
+  if (!cubo) cubo = await fetch("dados/explorar_cubo.json").then((r) => r.json());
+  const col = Object.fromEntries(cubo.colunas.map((k, i) => [k, 4 + i]));
+  const pre = p.nivel === "obrigacao_legal" ? "" : "_real";
+  const cen = ["piso", "provavel", "teto"].includes(p.cenario) ? p.cenario : "provavel";
+  const iCia = col[`cia${pre}_total_${cen}`], iAco = col[`acolhe${pre}_total_${cen}`];
+  const fE = p.empresa ? cubo.empresas.indexOf(p.empresa) : -1;
+  const fO = p.origem ? cubo.origens.indexOf(p.origem) : -1;
+  const fF = p.faixa_horaria ? cubo.faixas.indexOf(p.faixa_horaria) : -1;
+  const fM = Number(p.mes) || -1;
+  const por = ["mes", "empresa", "origem", "faixa_horaria"].includes(p.por) ? p.por : "mes";
+  const medidas = ["voos", "cancelados", "atrasados_15min", "atrasados_2h", "pax_transportados", "pax_afetados", "pax_hospedagem", "pax_realocacao"];
+  const novo = () => ({ ...Object.fromEntries(medidas.map((m) => [m, 0])), custo_cia: 0, custo_acolhe: 0 });
+  const somar = (a, l) => { for (const m of medidas) a[m] += l[col[m]]; a.custo_cia += l[iCia]; a.custo_acolhe += l[iAco]; };
+  const total = novo(), grupos = new Map(), gruposEmp = new Map();
+  for (const l of cubo.linhas) {
+    const [e, m, o, f] = l;
+    if ((fE !== -1 && e !== fE) || (fM !== -1 && m !== fM) || (fO !== -1 && o !== fO) || (fF !== -1 && f !== fF)) continue;
+    const g = por === "mes" ? m : por === "empresa" ? cubo.empresas[e] : por === "origem" ? cubo.origens[o] : cubo.faixas[f];
+    somar(total, l);
+    if (!grupos.has(g)) grupos.set(g, novo());
+    somar(grupos.get(g), l);
+    if (p.comparar) {
+      const k = g + "|" + cubo.empresas[e];
+      if (!gruposEmp.has(k)) gruposEmp.set(k, { grupo: g, empresa: cubo.empresas[e], ...novo() });
+      somar(gruposEmp.get(k), l);
+    }
+  }
+  let lista = [...grupos.entries()].map(([grupo, s]) => ({ grupo, ...s }));
+  lista.sort(por === "mes" ? (a, b) => a.grupo - b.grupo : (a, b) => b.custo_cia - a.custo_cia);
+  lista = lista.slice(0, 31);
+  const escolhidos = new Set(lista.map((l) => String(l.grupo)));
+  return { total, grupos: lista, grupos_empresa: [...gruposEmp.values()].filter((g) => escolhidos.has(String(g.grupo))) };
 }
 
 // ---------------------------------------------------------------------------
@@ -798,8 +891,22 @@ async function iniciar() {
   ]).catch(() => {});
   const status = document.getElementById("status");
   try {
+    await decidirModo();
     const f = await buscar("/api/filtros");
-    status.className = "status ok"; status.textContent = "banco conectado";
+    if (modo.estatico) {
+      const quando = modo.manifesto ? new Date(modo.manifesto.gerado_em).toLocaleDateString("pt-BR") : "";
+      status.className = "status estatico"; status.textContent = `dados estáticos${quando ? " de " + quando : ""}`;
+      status.title = "O PC com o banco está desligado: a página mostra a última cópia dos resultados.";
+      // o cubo estático não tem destino, rota nem dia da semana
+      const xd = document.getElementById("x-destino");
+      xd.disabled = true; xd.title = "disponível quando o PC com o banco está ligado";
+      document.querySelectorAll('#x-por option[value="rota"], #x-por option[value="dia_semana"]').forEach((o) => {
+        o.disabled = true; o.textContent += " (só ao vivo)";
+      });
+    } else {
+      status.className = "status ok";
+      status.textContent = modo.remoto ? "ao vivo (banco no PC)" : "banco conectado";
+    }
     // preenche os menus do "explorar"
     document.getElementById("x-mes").insertAdjacentHTML("beforeend", MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join(""));
     (f.cadastro || []).forEach((a) => { if (a.cidade) CIDADE_AEROPORTO[a.icao] = a.cidade; });

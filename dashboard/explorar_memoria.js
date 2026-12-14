@@ -148,7 +148,7 @@ async function carregar(pool) {
   let assinatura = null;
   try { assinatura = await assinaturaDoBanco(pool); } catch { /* sem assinatura: não usa nem grava cache */ }
   if (assinatura && lerCache(assinatura)) {
-    situacao.fase = "pronto";
+    situacao.fase = "pronto"; situacao.voos = dados.n;
     console.log(`✔ Explorar voos: ${dados.n.toLocaleString("pt-BR")} voos lidos do cache em ${((Date.now() - inicio) / 1000).toFixed(1)} s.`);
     return;
   }
@@ -303,4 +303,37 @@ function agrupar(empresa, dim, colunas) {
   });
 }
 
-module.exports = { carregar, pronto, consultar, agrupar, situacao, EMPRESAS };
+/**
+ * "Cubo" leve do Explorar para a versão estática (GitHub Pages).
+ * Soma os voos por companhia × mês × aeroporto de origem × faixa horária
+ * (~16 mil linhas em vez de 771 mil voos). Destino, rota e dia da semana
+ * ficam de fora para o arquivo continuar pequeno.
+ *   { colunas: [...medidas], empresas: [...], origens: [...], faixas: [...],
+ *     linhas: [[empresa, mes, origem, faixa, ...medidas], ...] }   (texto -> índice)
+ */
+function cubo() {
+  const { n, cols, nomes } = dados;
+  const medidas = [
+    ["voos", null], ["cancelados", "cancelado"], ["atrasados_15min", "atrasado_15"], ["atrasados_2h", "atrasado_2h"],
+    ["pax_transportados", "pax_transportados"], ["pax_afetados", "pax_alimentacao"],
+    ["pax_hospedagem", "pax_hospedagem"], ["pax_realocacao", "pax_realocacao"],
+    ...COLUNAS_CUSTO.map((c) => [c, c]),
+  ];
+  const somas = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = ((cols.empresa[i] * 13 + cols.mes[i]) * 4096 + cols.origem[i]) * 16 + cols.faixa_horaria[i];
+    let a = somas.get(k);
+    if (!a) { a = new Float64Array(medidas.length); somas.set(k, a); }
+    a[0]++;
+    for (let j = 1; j < medidas.length; j++) a[j] += cols[medidas[j][1]][i];
+  }
+  const linhas = [];
+  for (const [k, a] of somas) {
+    const f = k % 16, o = Math.floor(k / 16) % 4096, m = Math.floor(k / 16 / 4096) % 13, e = Math.floor(k / 16 / 4096 / 13);
+    linhas.push([e, m, o, f, ...Array.from(a, (x) => Math.round(x))]);
+  }
+  return { colunas: medidas.map((x) => x[0]), empresas: nomes.empresa.lista, origens: nomes.origem.lista,
+    faixas: nomes.faixa_horaria.lista, linhas };
+}
+
+module.exports = { carregar, pronto, consultar, agrupar, cubo, situacao, EMPRESAS };
