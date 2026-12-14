@@ -212,7 +212,14 @@ function tabela(colunas, linhas) {
 
 /** Escreve o título-conclusão de uma aba (aceita <em> para destacar). */
 const titulo = (id, html) => { document.getElementById(id).innerHTML = html; };
-const nomeCia = () => (estado.empresa ? NOME_EMPRESA[estado.empresa] : "as três companhias");
+const nomeCia = () => (estado.empresa ? "a " + NOME_EMPRESA[estado.empresa] : "as três companhias");
+// Frases-conclusão: pedaços que mudam com os filtros
+const nivelCurto = () => (estado.nivel === "realista" ? "realista" : "obrigação legal");
+const prefixoCia = () => (estado.empresa ? `Na <em>${NOME_EMPRESA[estado.empresa]}</em>, v` : "V");   // "Na Gol, voos..." / "Voos..."
+/** Força de uma correlação, em palavras (|r| ≥ 0,7 forte; ≥ 0,4 moderada; senão fraca). */
+const forca = (r) => (Math.abs(r) >= 0.7 ? "forte" : Math.abs(r) >= 0.4 ? "moderada" : "fraca");
+/** Posição de uma cia entre as 3, por uma coluna (0 = maior valor). */
+const posicao = (linhas, chave, emp) => [...linhas].sort((a, b) => b[chave] - a[chave]).findIndex((l) => l.empresa === emp);
 
 /** Dica (tooltip) que segue o mouse, usada nos mapas de calor. */
 const dica = document.getElementById("dica");
@@ -245,8 +252,15 @@ async function desenharResumo() {
     <div class="kpi destaque"><div class="titulo">Economia com a Acolhe Aero (provável)</div>
       <div class="valor">${fmtReais(economia)}</div>
       <div class="detalhe">${fmtPct(100 * economia / t.custo_provavel, 0)} do custo · antes de descontar o contrato</div></div>`;
-  titulo("h-problema", `${fmtCurto(t.pax_afetados)} passageiros afetados em 2025: custo provável de <em>${fmtReais(t.custo_provavel)} por ano</em> para ${nomeCia()}`);
-  titulo("h-economia", `Com a Acolhe Aero, ${nomeCia()} ${estado.empresa ? "economiza" : "economizam"}<em> ${fmtReais(economia)} por ano</em> (${fmtPct(100 * economia / t.custo_provavel, 0)} do custo provável)`);
+  // Frases-conclusão: mudam com companhia, Comparar e nível (realista × obrigação legal)
+  const pe = r.por_empresa || [];
+  const maior = (f) => pe.reduce((a, b) => (f(b) > f(a) ? b : a), pe[0] || {});
+  const gastaMais = maior((l) => l.custo_provavel);
+  const economizaMais = maior((l) => l.custo_provavel - l.acolhe_provavel);
+  titulo("h-problema", `${fmtCurto(t.pax_afetados)} passageiros afetados em 2025: custo provável de <em>${fmtReais(t.custo_provavel)} por ano</em> para ${nomeCia()} (${nivelCurto()})`
+    + (estado.comparar && pe.length ? `; a <em>${NOME_EMPRESA[gastaMais.empresa]}</em> é a que mais gasta (${fmtReais(gastaMais.custo_provavel)})` : ""));
+  titulo("h-economia", `Com a Acolhe Aero, ${nomeCia()} ${estado.empresa ? "economiza" : "economizam"}<em> ${fmtReais(economia)} por ano</em> (${fmtPct(100 * economia / t.custo_provavel, 0)} do custo provável, ${nivelCurto()})`
+    + (estado.comparar && pe.length ? `; a maior economia é na <em>${NOME_EMPRESA[economizaMais.empresa]}</em> (${fmtReais(economizaMais.custo_provavel - economizaMais.acolhe_provavel)})` : ""));
 
   // No modo Comparar, cada número grande ganha a linha "Azul · Gol · Latam"
   if (estado.comparar) {
@@ -294,7 +308,14 @@ async function desenharCompanhias() {
   });
   const pior = (k) => ano.reduce((a, b) => (b[k] > a[k] ? b : a));
   const p15 = pior("taxa_atrasados_15min"), p2h = pior("taxa_atrasados_2h"), pc = pior("taxa_cancelados");
-  titulo("h-companhias", p15.empresa === p2h.empresa
+  if (estado.empresa) {
+    // Uma cia escolhida: a frase fala dela e da posição dela entre as três
+    const eu = ano.find((l) => l.empresa === estado.empresa);
+    const r15 = posicao(ano, "taxa_atrasados_15min", estado.empresa), r2h = posicao(ano, "taxa_atrasados_2h", estado.empresa);
+    const lugar15 = ["é a que mais atrasa", "fica no meio entre as três", "é a que menos atrasa"][r15];
+    const lugar2h = ["é a pior", "fica no meio", "é a melhor"][r2h];
+    titulo("h-companhias", `<em>${eu.empresa_nome}</em> ${lugar15}: ${fmtPct(eu.taxa_atrasados_15min, 1)} dos voos com mais de 15 min; nos atrasos longos (&gt; 2 h), que geram custo, ${lugar2h} (${fmtPct(eu.taxa_atrasados_2h, 2)})`);
+  } else titulo("h-companhias", p15.empresa === p2h.empresa
     ? `<em>${p15.empresa_nome}</em> atrasa mais: ${fmtPct(p15.taxa_atrasados_15min, 1)} dos voos com mais de 15 min e ${fmtPct(p2h.taxa_atrasados_2h, 2)} com mais de 2 h`
     : `<em>${p15.empresa_nome}</em> atrasa mais (${fmtPct(p15.taxa_atrasados_15min, 1)} &gt; 15 min), mas <em>${p2h.empresa_nome}</em> tem mais atrasos longos, os que geram custo (${fmtPct(p2h.taxa_atrasados_2h, 2)} &gt; 2 h)`);
   barras("g-q6-15", "taxa_atrasados_15min");
@@ -413,7 +434,7 @@ async function desenharHorarios() {
     const v = ls.reduce((s, l) => s + l.voos, 0), af = ls.reduce((s, l) => s + l.voos_afetados, 0);
     return { n, pct: v ? (100 * af) / v : 0 };
   }).sort((a, b) => b.pct - a.pct);
-  titulo("h-horarios", `Voos da <em>${faixas[0].n}</em> são os mais afetados: ${fmtPct(faixas[0].pct, 1)} com atraso &gt; 2 h ou cancelados; a menor taxa é a da ${faixas[3].n}, com ${fmtPct(faixas[3].pct, 1)}`);
+  titulo("h-horarios", `${prefixoCia()}oos da <em>${faixas[0].n}</em> são os mais afetados: ${fmtPct(faixas[0].pct, 1)} com atraso &gt; 2 h ou cancelados; a menor taxa é a da ${faixas[3].n}, com ${fmtPct(faixas[3].pct, 1)}`);
   let html = `<table class="calor horas"><thead><tr><th></th>${[...Array(24).keys()].map((h) => `<th>${h}h</th>`).join("")}</tr></thead><tbody>`;
   for (let d = 0; d < 7; d++) {
     html += `<tr><th style="text-align:left;font-size:.8rem">${DIAS[d]}</th>`;
@@ -541,7 +562,17 @@ async function desenharReclamacoes() {
       <div class="detalhe">reclamações por mil afetados · correlação no mesmo mês: <b>${c.correlacao_mesmo_mes.toLocaleString("pt-BR")}</b></div></div>`).join("");
   const cors = r.correlacao.map((c) => c.correlacao_mesmo_mes);
   const maisRec = r.correlacao.reduce((a, b) => (b.reclamacoes_por_mil_afetados > a.reclamacoes_por_mil_afetados ? b : a));
-  titulo("h-reclamacoes", `Mais passageiros afetados, mais reclamações: correlação de <em>${Math.min(...cors).toLocaleString("pt-BR")} a ${Math.max(...cors).toLocaleString("pt-BR")}</em> no mesmo mês; ${NOME_EMPRESA[maisRec.empresa]} é a que mais recebe reclamações por afetado`);
+  const num = (x) => x.toLocaleString("pt-BR");
+  if (estado.empresa) {
+    // Uma cia escolhida: correlação dela (com a força em palavras) e posição em reclamações por afetado
+    const eu = r.correlacao.find((c) => c.empresa === estado.empresa);
+    const rk = posicao(r.correlacao, "reclamacoes_por_mil_afetados", estado.empresa);
+    const lugar = ["a que mais recebe", "a segunda que mais recebe", "a que menos recebe"][rk];
+    titulo("h-reclamacoes", `Na <em>${NOME_EMPRESA[eu.empresa]}</em>, ${eu.correlacao_mesmo_mes >= 0.4 ? "mais passageiros afetados, mais reclamações" : "a ligação entre afetados e reclamações é fraca"}: correlação <em>${forca(eu.correlacao_mesmo_mes)} (${num(eu.correlacao_mesmo_mes)})</em> no mesmo mês; é ${lugar} reclamações por afetado (${num(eu.reclamacoes_por_mil_afetados)} por mil)`);
+  } else {
+    const minC = Math.min(...cors), maxC = Math.max(...cors);
+    titulo("h-reclamacoes", `${minC >= 0.4 ? "Mais passageiros afetados, mais reclamações" : "A ligação entre afetados e reclamações muda de uma companhia para outra"}: correlação de <em>${num(minC)} a ${num(maxC)}</em> no mesmo mês (${forca(minC) === forca(maxC) ? forca(minC) : forca(minC) + " a " + forca(maxC)}); ${NOME_EMPRESA[maisRec.empresa]} é a que mais recebe reclamações por afetado`);
+  }
   legenda("leg-q5", empresas.map((e) => [NOME_EMPRESA[e], COR_EMPRESA[e]]));
   grafico("g-q5", {
     type: "line",
