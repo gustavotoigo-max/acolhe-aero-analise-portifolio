@@ -1,0 +1,21 @@
+# Teste único: os portais da ANAC respondem a partir dos servidores do GitHub?
+name: Teste de acesso aos portais da ANAC
+on:
+  push:
+    branches: [claude/project-thread-2miw6x]
+  workflow_dispatch:
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Testar cada portal
+        run: |
+          for url in \
+            "https://sistemas.anac.gov.br/dadosabertos/Voos%20e%20opera%C3%A7%C3%B5es%20a%C3%A9reas/Voo%20Regular%20Ativo%20(VRA)/2025/" \
+            "https://sistemas.anac.gov.br/dadosabertos/Voos%20e%20opera%C3%A7%C3%B5es%20a%C3%A9reas/Dados%20do%20consumidor.gov/" \
+            "https://sistemas.anac.gov.br/dadosabertos/Aerodromos/" \
+            "https://sas.anac.gov.br/sas/downloads/view/frmDownload.aspx" ; do
+            echo "== $url"
+            curl -sS -o /tmp/p.html -w "HTTP %{http_code}  tempo %{time_total}s  bytes %{size_download}\n" -A "Mozilla/5.0" --max-time 60 "$url" || echo "FALHOU"
+            head -c 300 /tmp/p.html | tr -d '\r' ; echo
+          done
