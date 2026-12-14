@@ -12,3 +12,6 @@ __pycache__/
 # Dados da ANAC (vários GB; baixados direto do portal)
 dados/
 scripts/dados/
+
+# Cache do dashboard (dados gerados, ~150 MB)
+dashboard/cache/

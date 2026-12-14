@@ -52,7 +52,7 @@
       <div class="filtro">
         <span class="rotulo">Companhia</span>
         <div class="segmentado" id="f-empresa">
-          <button data-v="" class="ativo">Todas</button><button data-v="AZU">Azul</button><button data-v="GLO">Gol</button><button data-v="TAM">Latam</button><button data-v="comparar" class="comparar" title="as três companhias lado a lado em cada gráfico">Comparar</button>
+          <button data-v="">Todas</button><button data-v="AZU">Azul</button><button data-v="GLO">Gol</button><button data-v="TAM">Latam</button><button data-v="comparar" class="comparar ativo" title="as três companhias lado a lado em cada gráfico">Comparar</button>
         </div>
       </div>
       <div class="filtro">
@@ -219,7 +219,7 @@
     <div class="x-lateral">
       <div class="barra-filtros vertical">
         <label>Companhia
-          <select id="x-empresa"><option value="">todas</option><option value="AZU">Azul</option><option value="GLO">Gol</option><option value="TAM">Latam</option><option value="comparar">comparar as 3</option></select>
+          <select id="x-empresa"><option value="">todas</option><option value="AZU">Azul</option><option value="GLO">Gol</option><option value="TAM">Latam</option><option value="comparar" selected>comparar as 3</option></select>
         </label>
         <label>Mês <select id="x-mes"><option value="">todos</option></select></label>
         <label>Origem <select id="x-origem"><option value="">todas</option></select></label>
@@ -278,6 +278,6 @@
 
 <div id="dica" class="dica" hidden></div>
 <script src="/vendor/chart.umd.min.js"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

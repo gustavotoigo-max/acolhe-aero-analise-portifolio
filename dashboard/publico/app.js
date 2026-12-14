@@ -59,7 +59,9 @@ const rotuloRota = (rota) => String(rota).split("-").map(rotuloAero).join(" → 
 const rotuloRota2 = (rota) => { const [o, d] = String(rota).split("-"); return [nomeAero(o), `(${o}) →`, nomeAero(d), `(${d})`]; };
 
 // Estado dos filtros do topo
-const estado = { empresa: "", comparar: false, nivel: "realista", dimensao: "aeroporto" };
+// Padrão ao abrir: "Comparar" (as 3 cias lado a lado), pedido do Gustavo em 14/12
+const EMPRESA_PADRAO = "comparar";
+const estado = { empresa: "", comparar: true, nivel: "realista", dimensao: "aeroporto" };
 const EMPRESAS = ["AZU", "GLO", "TAM"];
 const graficos = {};  // guarda cada gráfico para destruir antes de redesenhar
 
@@ -574,6 +576,16 @@ async function desenharExplorar() {
     if (meu === pedidoExplorar) painel.classList.remove("carregando");
   }
   if (meu !== pedidoExplorar) return;          // chegou outra escolha depois desta: não desenha
+  if (r.carregando) {
+    // Servidor ainda lendo os voos para a memória: mostra o progresso e tenta de novo em 3 s
+    document.getElementById("kpis-x").innerHTML =
+      `<div class="kpi" style="grid-column:1/-1"><div class="titulo">Preparando os voos</div>
+        <div class="valor">${r.pct != null ? r.pct + "%" : fmtCurto(r.voos) + " voos"}</div>
+        <div class="detalhe">só na primeira vez depois de ligar o servidor</div></div>`;
+    document.getElementById("tit-x").textContent = "Carregando os voos de 2025…";
+    setTimeout(() => { if (meu === pedidoExplorar) seguro(desenharExplorar); }, 3000);
+    return;
+  }
   const t = r.total;
   const cenarioTxt = document.getElementById("x-cenario").selectedOptions[0].text;
   document.getElementById("kpis-x").innerHTML = `
@@ -771,7 +783,7 @@ async function iniciar() {
   ligarSegmentado("f-dimensao", "dimensao", () => seguro(desenharSegmentos));
   // Limpar filtros do Explorar: volta cada menu ao padrão e redesenha
   document.getElementById("x-limpar").addEventListener("click", () => {
-    escolherEmpresa("");
+    escolherEmpresa(EMPRESA_PADRAO);
     const padrao = { "x-mes": "", "x-origem": "", "x-destino": "", "x-faixa": "", "x-cenario": "provavel", "x-por": "mes" };
     Object.entries(padrao).forEach(([id, v]) => { document.getElementById(id).value = v; });
     seguro(desenharExplorar);

@@ -203,7 +203,7 @@
     <tr><td><code>config.env</code></td><td>usuário e senha do MySQL só leitura, porta, senha do dashboard</td></tr>
     <tr><td><code>servidor.js</code></td><td>a API: cada rota /api/... faz um SELECT</td></tr>
     <tr><td><code>banco.js</code></td><td>conexão com o MySQL + cache de 10 min</td></tr>
-    <tr><td><code>explorar_memoria.js</code></td><td>ao ligar, lê os voos uma vez para a memória (~1 min); depois o Explorar voos responde na hora. Rodou o analisar_dados.py de novo? Reinicie o servidor.</td></tr>
+    <tr><td><code>explorar_memoria.js</code></td><td>ao ligar, lê os voos para a memória: na 1ª vez do MySQL (~1-2 min, a aba mostra a %) e guarda uma cópia em <code>cache/</code>; nas próximas, lê a cópia em segundos. Rodou o analisar_dados.py? Reinicie o servidor: ele percebe e lê o MySQL de novo.</td></tr>
     <tr><td><code>criar_usuario_leitura.js</code></td><td>cria o usuário <code>dashboard_leitura</code> (só SELECT)</td></tr>
     <tr><td><code>publico/</code></td><td>a página: <code>index.html</code>, <code>estilo.css</code>, <code>app.js</code> (gráficos), logo</td></tr>
     <tr><td><code>node_modules/</code></td><td>bibliotecas baixadas pelo passo 1 (não mexer)</td></tr>

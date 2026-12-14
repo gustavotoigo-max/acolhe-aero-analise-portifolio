@@ -9,7 +9,7 @@
    segundos por clique.
 
  O QUE FAZ
-   Quando o servidor liga, lê a view UMA vez (mês a mês, em segundo plano) e
+   Quando o servidor liga, lê a view UMA vez (numa passada, em segundo plano) e
    guarda só as colunas que o Explorar usa, em listas compactas na memória.
    Depois cada clique soma essas listas no próprio Node: milissegundos.
 
@@ -22,8 +22,17 @@
                                                            ▼
                                                  mesmo JSON de antes
 
-   Enquanto a leitura não termina, a rota /api/explorar continua usando o SQL
-   (lento, mas funciona). Rodou o analisar_dados.py de novo? Reinicie o
+   Depois da 1ª leitura, guarda uma cópia em arquivo (pasta cache/). Nas
+   próximas vezes que o servidor ligar, lê o arquivo (1-2 s) em vez do MySQL,
+   desde que as tabelas não tenham sido recriadas (o analisar_dados.py recria;
+   aí o servidor percebe pela data de criação e lê o MySQL de novo).
+
+      1ª vez:   MySQL ──(~1-2 min)──▶ memória ──▶ cache/explorar.bin
+      depois:   cache/explorar.bin ──(1-2 s)──▶ memória
+
+   Enquanto a leitura não termina, a rota /api/explorar responde
+   { carregando: true, pct } e a aba mostra o progresso. Se a leitura
+   falhar, a rota volta a somar direto no MySQL (lento, mas funciona). Rodou o analisar_dados.py de novo? Reinicie o
    servidor para ler os dados novos.
 
  QUEM CHAMA QUEM
@@ -32,7 +41,14 @@
 ================================================================================
 */
 
+const fs = require("fs");
+const path = require("path");
+
 const EMPRESAS = ["AZU", "GLO", "TAM"];
+const PASTA_CACHE = path.join(__dirname, "cache");
+const ARQ_DADOS = path.join(PASTA_CACHE, "explorar.bin");     // números (todas as colunas, uma após a outra)
+const ARQ_INFO = path.join(PASTA_CACHE, "explorar.json");     // assinatura, nº de voos, nomes, ordem das colunas
+const VERSAO_CACHE = 1;                                       // subir se mudar o formato do arquivo
 const CENARIOS = ["piso", "provavel", "teto"];
 const NIVEIS = { realista: "_real", obrigacao_legal: "" };   // nível -> pedaço do nome da coluna
 
@@ -45,6 +61,9 @@ for (const pre of Object.values(NIVEIS))
 const DIMENSOES = ["empresa", "origem", "destino", "rota", "faixa_horaria", "nome_dia_semana"];
 
 let dados = null;   // preenchido por carregar(); null = ainda não pronto
+// Situação da leitura, mostrada na aba enquanto carrega:
+//   { fase: "carregando" | "pronto" | "erro", voos lidos, total esperado, erro }
+const situacao = { fase: "carregando", voos: 0, total: 0, erro: null };
 
 /** Lista que cresce sozinha e guarda números compactos (Float64Array). */
 function novaColuna() { return { v: new Float64Array(1 << 16), n: 0 }; }
@@ -54,11 +73,79 @@ function empurrar(col, x) {
 }
 
 /**
- * Lê a view mês a mês e monta as colunas na memória.
+ * "Assinatura" do banco: data de criação das tabelas que alimentam a view.
+ * O analisar_dados.py e o carregar_mysql.py fazem DROP + CREATE, então se
+ * algum deles rodou de novo a assinatura muda e o arquivo de cache é ignorado.
+ */
+async function assinaturaDoBanco(pool) {
+  const [linhas] = await pool.query(
+    `SELECT table_name AS t, create_time AS c FROM information_schema.tables
+      WHERE table_schema = DATABASE()
+        AND table_name IN ('analise_voo', 'fato_voo', 'dim_aeroporto', 'dim_calendario', 'dim_empresa')
+      ORDER BY table_name`);
+  // Conferência extra (o MySQL 8 pode guardar a data de criação em cache por até 24 h):
+  // quantidade de voos e soma de duas colunas de custo da analise_voo (tabela simples, ~1 s)
+  let conferencia = null;
+  try {
+    const [[c]] = await pool.query(
+      "SELECT COUNT(*) AS n, ROUND(SUM(cia_real_total_provavel)) AS a, ROUND(SUM(acolhe_total_teto)) AS b FROM analise_voo");
+    conferencia = [Number(c.n), Number(c.a), Number(c.b)];
+  } catch { /* sem analise_voo (teste): fica só a data */ }
+  return JSON.stringify({ v: VERSAO_CACHE, tabelas: linhas.map((l) => [l.t, String(l.c)]), conferencia });
+}
+
+/** Tenta ler o cache em arquivo. Devolve true se serviu (assinatura igual). */
+function lerCache(assinatura) {
+  try {
+    const info = JSON.parse(fs.readFileSync(ARQ_INFO, "utf8"));
+    if (info.assinatura !== assinatura) return false;
+    const bruto = fs.readFileSync(ARQ_DADOS);
+    // copia para um bloco novo de memória (Float64Array exige posição múltipla de 8)
+    const bloco = bruto.buffer.slice(bruto.byteOffset, bruto.byteOffset + bruto.byteLength);
+    if (bloco.byteLength !== info.n * 8 * info.colunas.length) return false;
+    const cols = {};
+    info.colunas.forEach((k, j) => { cols[k] = new Float64Array(bloco, j * info.n * 8, info.n); });
+    const nomes = {};
+    for (const [d, lista] of Object.entries(info.nomes)) nomes[d] = { lista, indice: new Map(lista.map((v, i) => [v, i])) };
+    dados = { n: info.n, cols, nomes };
+    return true;
+  } catch {
+    return false;                                // sem arquivo ou arquivo estragado: lê do MySQL
+  }
+}
+
+/** Grava o cache em arquivo (se falhar, só avisa: o dashboard segue funcionando). */
+function gravarCache(assinatura) {
+  try {
+    fs.mkdirSync(PASTA_CACHE, { recursive: true });
+    const colunas = Object.keys(dados.cols);
+    const saida = fs.openSync(ARQ_DADOS, "w");
+    for (const k of colunas) fs.writeSync(saida, new Uint8Array(dados.cols[k].buffer, dados.cols[k].byteOffset, dados.cols[k].byteLength));
+    fs.closeSync(saida);
+    const nomes = Object.fromEntries(Object.entries(dados.nomes).map(([d, t]) => [d, t.lista]));
+    fs.writeFileSync(ARQ_INFO, JSON.stringify({ assinatura, n: dados.n, colunas, nomes }));
+    console.log("  Explorar voos: cópia salva em cache/ (da próxima vez liga em poucos segundos).");
+  } catch (erro) {
+    console.error("  (não consegui salvar o cache do Explorar:", erro.message + ")");
+  }
+}
+
+/**
+ * Lê a view numa passada só e monta as colunas na memória.
  * Não trava o servidor: roda em segundo plano depois que ele liga.
  */
 async function carregar(pool) {
   const inicio = Date.now();
+  // 1) tenta o arquivo de cache
+  let assinatura = null;
+  try { assinatura = await assinaturaDoBanco(pool); } catch { /* sem assinatura: não usa nem grava cache */ }
+  if (assinatura && lerCache(assinatura)) {
+    situacao.fase = "pronto";
+    console.log(`✔ Explorar voos: ${dados.n.toLocaleString("pt-BR")} voos lidos do cache em ${((Date.now() - inicio) / 1000).toFixed(1)} s.`);
+    return;
+  }
+  console.log("  Explorar voos: lendo os voos do MySQL (só na 1ª vez ou após rodar o analisar_dados.py; ~1-2 min)...");
+  // 2) não deu: lê do MySQL
   const nomes = Object.fromEntries(DIMENSOES.map((d) => [d, { lista: [], indice: new Map() }]));
   const codigo = (d, valor) => {
     const t = nomes[d];
@@ -76,21 +163,40 @@ async function carregar(pool) {
            pax_alimentacao_unico AS pax_alimentacao, pax_hospedagem_unico AS pax_hospedagem,
            pax_realocacao_unico  AS pax_realocacao, ${COLUNAS_CUSTO.join(", ")}
       FROM vw_analise_voo
-     WHERE mes = ? AND empresa IN ('AZU', 'GLO', 'TAM')`;
+     WHERE empresa IN ('AZU', 'GLO', 'TAM')`;
 
-  for (let mes = 1; mes <= 12; mes++) {          // um mês por vez = pouca memória de passagem
-    const [linhas] = await pool.query(sql, [mes]);
-    for (const l of linhas) {
-      empurrar(cols.mes, mes);
-      for (const d of DIMENSOES) empurrar(cols[d], codigo(d, l[d]));
-      for (const k of ["cancelado", "atrasado_15", "atrasado_2h", "pax_alimentacao", "pax_hospedagem", "pax_realocacao", ...COLUNAS_CUSTO])
-        empurrar(cols[k], Number(l[k]) || 0);
+  try {
+    // Quantos voos esperar (só para mostrar a % na tela)
+    try {
+      const [[{ total }]] = await pool.query("SELECT COUNT(*) AS total FROM analise_voo");
+      situacao.total = Number(total);
+    } catch { situacao.total = 0; }               // sem a contagem, a tela só não mostra a %
+    // Lê a view numa passada só, linha a linha ("stream"): não precisa caber tudo
+    // de uma vez na memória e o MySQL percorre os voos uma única vez.
+    const conexao = await pool.getConnection();
+    try {
+      const fluxo = conexao.connection.query(sql).stream({ highWaterMark: 5000 });
+      for await (const l of fluxo) {
+        empurrar(cols.mes, l.mes);
+        for (const d of DIMENSOES) empurrar(cols[d], codigo(d, l[d]));
+        for (const k of ["cancelado", "atrasado_15", "atrasado_2h", "pax_alimentacao", "pax_hospedagem", "pax_realocacao", ...COLUNAS_CUSTO])
+          empurrar(cols[k], Number(l[k]) || 0);
+        situacao.voos = cols.mes.n;
+        if (situacao.voos % 100000 === 0) console.log(`  Explorar voos: ${situacao.voos.toLocaleString("pt-BR")} voos lidos...`);
+      }
+    } finally {
+      conexao.release();
     }
+  } catch (erro) {
+    situacao.fase = "erro"; situacao.erro = erro.message;
+    throw erro;
   }
   const n = cols.mes.n;
   const final = {};
   for (const [k, c] of Object.entries(cols)) final[k] = c.v.subarray(0, n);
   dados = { n, cols: final, nomes };
+  situacao.fase = "pronto";
+  if (assinatura) gravarCache(assinatura);
   console.log(`✔ Explorar voos: ${n.toLocaleString("pt-BR")} voos na memória em ${((Date.now() - inicio) / 1000).toFixed(0)} s (cliques agora são instantâneos).`);
 }
 
@@ -161,4 +267,4 @@ function consultar(f) {
   return { total: arred(total), grupos: lista, grupos_empresa: gruposEmpresa };
 }
 
-module.exports = { carregar, pronto, consultar, EMPRESAS };
+module.exports = { carregar, pronto, consultar, situacao, EMPRESAS };

@@ -292,7 +292,9 @@ function registrarRotas(app, pool) {
       });
       return { filtros: { empresa: lerEmpresa(req), mes: mesM || null, por: req.query.por || "mes" }, ...r };
     }
-    // Caminho lento (enquanto a memória carrega): soma direto no MySQL
+    // Ainda lendo: avisa a página (ela mostra o progresso e tenta de novo)
+    if (memoria.situacao.fase === "carregando") return { carregando: true, voos: memoria.situacao.voos, pct: memoria.situacao.total ? Math.floor(100 * memoria.situacao.voos / memoria.situacao.total) : null };
+    // Caminho lento (só se a leitura na memória falhou): soma direto no MySQL
     const onde = [];
     const valores = [];
     const empresa = lerEmpresa(req);
