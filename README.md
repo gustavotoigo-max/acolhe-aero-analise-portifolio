@@ -8,6 +8,8 @@
 
 Quando um voo atrasa mais de 2 horas ou é cancelado, a **Resolução ANAC 400** obriga a companhia aérea a cuidar do passageiro: comida, hotel, transporte e um novo voo. Este projeto mede, voo a voo, quantas vezes isso aconteceu em 2025 na **Azul, Gol e Latam**, onde e quando acontece, quanto custa e quanto daria para economizar.
 
+**Ver on-line:** [gustavotoigo-max.github.io/acolhe-aero-analise-portifolio](https://gustavotoigo-max.github.io/acolhe-aero-analise-portifolio/) (dashboard, mapa do projeto e briefing da cliente)
+
 ![Tela inicial do dashboard](docs/imagens/previa_inicio.png)
 
 ---
@@ -105,7 +107,9 @@ Mapas visuais de cada etapa (abra no navegador):
 ├── dashboard/      API em Node.js + página do dashboard
 ├── visual/         Logo, identidade visual, briefing e mapas de cada etapa
 ├── apresentacao/   Mapa do projeto e roteiro em PDF
-└── docs/           Resumo completo do projeto e imagens deste README
+├── docs/           Resumo completo do projeto e imagens deste README
+├── site/           Página inicial do site no GitHub Pages
+└── .github/        Robôs do GitHub: publicam o site e vigiam a ANAC
 ```
 
 Os dados brutos da ANAC não estão aqui porque ocupam vários GB; eles são públicos no portal de dados abertos da ANAC.
