@@ -99,8 +99,8 @@ td.r,th.r{text-align:right;white-space:nowrap}
 #bar button{min-width:44px;height:44px;border:0;border-radius:10px;background:var(--pale);color:var(--ink);font:600 16px "Nunito Sans",sans-serif;cursor:pointer;padding:0 12px;white-space:nowrap}
 #bar button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 #bar .go{background:var(--teal);color:#fff}
-#step{font:600 15px "Nunito Sans";color:var(--mute);padding:0 8px;white-space:nowrap;width:22em;flex:none;text-align:center;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:560px){#bar .wide{display:none}#step{width:9em}}
+#step{font:600 15px "Nunito Sans";color:var(--mute);padding:0 8px;white-space:nowrap;flex:none;text-align:center;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){#bar .wide{display:none}}
 @media(prefers-reduced-motion:reduce){.n{transition:none}}
 </style>
 </head>
@@ -299,6 +299,13 @@ const TOUR=[["z-email","O pedido da cliente"],["email","E-mail da diretora"],["h
 
 /* ---------- montar ---------- */
 const world=document.getElementById('world'),stage=document.getElementById('stage'),stepEl=document.getElementById('step');
+/* largura fixa da legenda da barra = a do maior título (os botões não mudam de lugar) */
+function larguraPasso(){const nomes=TOUR.map((t,i)=>`${i+1}/${TOUR.length} · `+(t[1]||(Z[t[0]]&&Z[t[0]].t)||''));nomes.push(stepEl.textContent);
+ const tmp=stepEl.cloneNode();tmp.style.cssText='position:absolute;visibility:hidden;width:auto';document.body.appendChild(tmp);
+ let w=0;nomes.forEach(n=>{tmp.textContent=n;w=Math.max(w,tmp.scrollWidth)});tmp.remove();
+ const resto=[...document.querySelectorAll('#bar button')].filter(b=>b.offsetParent).reduce((a,b)=>a+b.offsetWidth+6,0)+30;
+ stepEl.style.width=Math.min(w+2,innerWidth-24-resto)+'px'}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(larguraPasso);addEventListener('resize',larguraPasso);
 const ROWS=[["z-email","hub"],["z-cliente","z-res"],["z-p1","z-p2"],["z-lin"],["z-p3","z-p4"],["z-pipe"],["z-prox"]];
 const FULL=3720,HALF=1840,GAP=40;
 world.innerHTML=Object.entries(Z).map(([id,z])=>`<section class="zn" data-id="${id}"><h2>${z.t}</h2><div class="zs">${z.s}</div>${z.html}</section>`).join('')+'<svg id="edges"></svg><svg id="labels"></svg>';
