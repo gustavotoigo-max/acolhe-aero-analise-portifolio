@@ -1,5 +1,5 @@
 # ============================================================================
-# Vigia da ANAC - roda todo dia às 6h (horário de Brasília) na nuvem do GitHub
+# Vigia da ANAC - roda todo dia às 13h (horário de Brasília) na nuvem do GitHub
 #
 #   ANAC ──(tamanho de cada arquivo)──▶ vigia_anac.py ──▶ mudou algo?
 #                                                         ├─ não: termina
@@ -13,7 +13,7 @@ name: Vigia da ANAC
 
 on:
   schedule:
-    - cron: "0 9 * * *"      # 09:00 UTC = 06:00 em Brasília
+    - cron: "0 16 * * *"     # 16:00 UTC = 13:00 em Brasília (antes da tarefa do PC, às 14h)
   workflow_dispatch:          # botão "Run workflow" para rodar na hora
 
 permissions:

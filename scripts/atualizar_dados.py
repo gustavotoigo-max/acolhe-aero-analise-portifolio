@@ -26,9 +26,10 @@ O QUE ACONTECE
     4. limpar_dados.py         passo 1: filtros e limpeza
     5. carregar_mysql.py       passo 2: banco MySQL
     6. analisar_dados.py       passo 3: respostas das 7 perguntas
-    7. reinicia o dashboard (se estiver ligado), porque ele guarda os
+    7. regera os JSON estáticos do dashboard (gerar_estaticos.js, se existir)
+    8. reinicia o dashboard (se estiver ligado), porque ele guarda os
        dados na memória quando liga
-    8. apaga os *.antigo e guarda o novo estado
+    9. apaga os *.antigo e guarda o novo estado
 
     Se um passo falhar, PARA ali: os *.antigo voltam ao lugar (se o download
     falhou) e o erro fica no log. O banco só muda no passo 5.
@@ -55,6 +56,9 @@ if not PASTA_DASHBOARD.exists():                    # no repositório: ../dashbo
     PASTA_DASHBOARD = PASTA.parent / "dashboard"
 PORTA_DASHBOARD = 3000
 PASSOS = ["baixar_bases_anac.py", "limpar_dados.py", "carregar_mysql.py", "analisar_dados.py"]
+# Depois das análises: regera os JSON estáticos do dashboard (versão publicada sem o PC).
+# Se o script ainda não existir, o passo é pulado.
+GERAR_ESTATICOS = ["node", "gerar_estaticos.js"]       # roda dentro da pasta do dashboard
 
 sys.path.insert(0, str(PASTA))
 import vigia_anac  # noqa: E402
@@ -143,7 +147,26 @@ def rodar(script):
 
 
 # ---------------------------------------------------------------------------
-# Passo 7: reiniciar o dashboard
+# Passo 7: JSON estáticos (para a versão do dashboard que não depende do PC)
+# ---------------------------------------------------------------------------
+def gerar_estaticos():
+    script = PASTA_DASHBOARD / GERAR_ESTATICOS[-1]
+    if not script.exists():
+        anotar(f"  (ainda não existe {script.name}: passo pulado)")
+        return True
+    resultado = subprocess.run(GERAR_ESTATICOS, cwd=PASTA_DASHBOARD, capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", shell=(os.name == "nt"))
+    for linha in (resultado.stdout + resultado.stderr).splitlines():
+        LOG.write("    " + linha + "\n")
+    if resultado.returncode != 0:
+        anotar(f"  ✖ {script.name} falhou (código {resultado.returncode}); veja o log")
+        return False
+    anotar(f"  ✔ {script.name} terminou")
+    return True
+
+
+# ---------------------------------------------------------------------------
+# Passo 8: reiniciar o dashboard
 # ---------------------------------------------------------------------------
 def processos_na_porta(porta):
     """Números (PID) dos programas ouvindo na porta (só Windows)."""
@@ -231,8 +254,12 @@ def main():
             anotar("Parei aqui. Veja o erro acima; depois de corrigir, rode atualizar_dados.bat --forcar.")
             return 1
 
-    # 7. dashboard
-    anotar("7. Reiniciando o dashboard...")
+    # 7. JSON estáticos do dashboard
+    anotar("7. Regerando os JSON estáticos do dashboard...")
+    gerar_estaticos()
+
+    # 8. dashboard
+    anotar("8. Reiniciando o dashboard...")
     reiniciar_dashboard()
     apagar_antigos(guardados)
     referencia.update({f["chave"]: vigia_anac.assinatura(f) for f in fontes})
