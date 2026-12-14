@@ -61,7 +61,11 @@ const rotuloRota2 = (rota) => { const [o, d] = String(rota).split("-"); return [
 // Estado dos filtros do topo
 // Padrão ao abrir: "Comparar" (as 3 cias lado a lado), pedido do Gustavo em 14/12
 const EMPRESA_PADRAO = "comparar";
-const estado = { empresa: "", comparar: true, nivel: "realista", dimensao: "aeroporto" };
+const estado = { empresa: "", comparar: true, nivel: "realista", dimensao: "aeroporto", ano: null };
+// Ano: cada ano é um banco no MySQL (anac_projeto = 2025, anac_projeto_2024...).
+// estado.ano = null quer dizer o ano padrão (2025); a API só recebe ?ano= nos outros.
+const anos = { padrao: 2025, lista: [2025] };
+const anoAtual = () => estado.ano || anos.padrao;
 const EMPRESAS = ["AZU", "GLO", "TAM"];
 const graficos = {};  // guarda cada gráfico para destruir antes de redesenhar
 
@@ -133,6 +137,8 @@ function arquivoEstatico(caminho, params) {
 }
 
 async function buscar(caminho, params = {}) {
+  // Todas as perguntas levam o ano escolhido (menos o padrão, que não precisa)
+  if (estado.ano && estado.ano !== anos.padrao) params = { ...params, ano: estado.ano };
   if (modo.estatico) {
     if (caminho === "/api/explorar") return explorarEstatico(params);
     const resp = await fetch("dados/" + arquivoEstatico(caminho, params));
@@ -150,9 +156,11 @@ async function buscar(caminho, params = {}) {
  * (companhia × mês × aeroporto de origem × faixa horária). Devolve o mesmo
  * formato da rota /api/explorar. Destino, rota e dia da semana não estão no cubo.
  */
-let cubo = null;
+const cubos = {};   // um cubo por ano (explorar_cubo.json = ano padrão; explorar_cubo_2024.json ...)
 async function explorarEstatico(p) {
-  if (!cubo) cubo = await fetch("dados/explorar_cubo.json").then((r) => r.json());
+  const arq = p.ano ? `dados/explorar_cubo_${p.ano}.json` : "dados/explorar_cubo.json";
+  if (!cubos[arq]) cubos[arq] = await fetch(arq).then((r) => r.json());
+  const cubo = cubos[arq];
   const col = Object.fromEntries(cubo.colunas.map((k, i) => [k, 4 + i]));
   const pre = p.nivel === "obrigacao_legal" ? "" : "_real";
   const cen = ["piso", "provavel", "teto"].includes(p.cenario) ? p.cenario : "provavel";
@@ -306,6 +314,31 @@ function tabela(colunas, linhas) {
 /** Escreve o título-conclusão de uma aba (aceita <em> para destacar). */
 // Cada frase-conclusão também vira a resposta da pergunta na aba Conclusão
 const RESPOSTA_DE = { "h-problema": "r-1", "h-companhias": "r-2", "h-aeroportos": "r-3", "h-horarios": "r-4", "h-reclamacoes": "r-5", "h-economia": "r-7" };
+// ---------------------------------------------------------------------------
+// FIO DA HISTÓRIA: cada aba retoma o número da anterior e lança a sua pergunta
+//   aba 1 ──"Quem gera esse custo?"──► aba 2 ──"Onde?"──► aba 3 ──"Quando?"──► aba 4
+//   ──"O passageiro sente?"──► aba 5 ──"Como reduzir?"──► aba 6 ──► Conclusão
+// Os desenhos guardam aqui o número-chave de cada aba; atualizarPontes() monta as frases.
+// ---------------------------------------------------------------------------
+const historia = {};
+const PONTES = {
+  companhias: () => historia.problema && [`Aba 1: ${historia.problema}`, estado.empresa ? `como a ${NOME_EMPRESA[estado.empresa]} se compara às outras duas?` : "quem gera esse custo?"],
+  aeroportos: () => historia.cia && [`Aba 2: ${historia.cia}`, "onde isso acontece?"],
+  horarios: () => historia.aero && [`Aba 3: ${historia.aero}`, "em que dia e horário, e com que tipo de gasto?"],
+  reclamacoes: () => historia.faixa && [`Aba 4: a <b>${historia.faixa}</b> é o período mais afetado${historia.gasto ? " e " + historia.gasto : ""}`, "o passageiro sente isso?"],
+  economia: () => historia.sente && [`Aba 5: ${historia.sente}`, "quanto a Acolhe Aero economiza, e por onde começar?"],
+  conclusao: () => ["As 6 abas em uma página", "a resposta de cada pergunta, com os filtros do topo"],
+};
+function atualizarPontes() {
+  for (const [aba, f] of Object.entries(PONTES)) {
+    const el = document.getElementById("ponte-" + aba), p = f();
+    if (el && p) el.innerHTML = `↩ ${p[0]}. <span class="agora">Agora: ${p[1]}</span>`;
+  }
+}
+// Texto do botão "próximo": a pergunta da próxima aba
+const PROXIMA = { inicio: "1 · O problema", problema: "Quem gera esse custo?", companhias: "Onde isso acontece?", aeroportos: "Em que horário?",
+  horarios: "O passageiro sente?", reclamacoes: "Como reduzir o custo?", economia: "Conclusão", conclusao: "Explorar voos", explorar: "Premissas" };
+
 const titulo = (id, html) => {
   document.getElementById(id).innerHTML = html;
   if (RESPOSTA_DE[id]) document.getElementById(RESPOSTA_DE[id]).innerHTML = html;
@@ -337,6 +370,10 @@ async function desenharResumo() {
   const r = await buscar("/api/resumo", { empresa: estado.empresa, nivel: estado.nivel });
   const t = r.total;
   const economia = t.custo_provavel - t.acolhe_provavel;
+  historia.problema = `<b>${fmtReais(t.custo_provavel)}</b> por ano com <b>${fmtCurto(t.pax_afetados)}</b> passageiros afetados (atraso de 2 a 4 h, acima de 4 h ou cancelado)`;
+  const NOME_GASTO = { alimentacao: "alimentação", hospedagem: "hospedagem", realocacao: "realocação" };
+  const segMaior = (r.segmentos || []).filter((x) => x.segmento !== "total").sort((a, b) => b.cia_provavel - a.cia_provavel)[0];
+  if (segMaior) historia.gasto = `${NOME_GASTO[segMaior.segmento]} é o maior gasto (${fmtPct(100 * segMaior.cia_provavel / t.custo_provavel, 0)})`;
   const nivelTxt = estado.nivel === "realista" ? "realista (quem de fato usa)" : "obrigação legal (100% usam)";
   document.getElementById("kpis").innerHTML = `
     <div class="kpi"><div class="titulo">Voos programados</div><div class="valor">${fmtInt(t.voos_programados)}</div>
@@ -355,10 +392,11 @@ async function desenharResumo() {
   const maior = (f) => pe.reduce((a, b) => (f(b) > f(a) ? b : a), pe[0] || {});
   const gastaMais = maior((l) => l.custo_provavel);
   const economizaMais = maior((l) => l.custo_provavel - l.acolhe_provavel);
-  titulo("h-problema", `${fmtCurto(t.pax_afetados)} passageiros afetados em 2025: custo provável de <em>${fmtReais(t.custo_provavel)} por ano</em> para ${nomeCia()} (${nivelCurto()})`
+  titulo("h-problema", `${fmtCurto(t.pax_afetados)} passageiros afetados em ${anoAtual()}: custo provável de <em>${fmtReais(t.custo_provavel)} por ano</em> para ${nomeCia()} (${nivelCurto()})`
     + (estado.comparar && pe.length ? `; a <em>${NOME_EMPRESA[gastaMais.empresa]}</em> é a que mais gasta (${fmtReais(gastaMais.custo_provavel)})` : ""));
   titulo("h-economia", `Com a Acolhe Aero, ${nomeCia()} ${estado.empresa ? "economiza" : "economizam"}<em> ${fmtReais(economia)} por ano</em> (${fmtPct(100 * economia / t.custo_provavel, 0)} do custo provável, ${nivelCurto()})`
     + (estado.comparar && pe.length ? `; a maior economia é na <em>${NOME_EMPRESA[economizaMais.empresa]}</em> (${fmtReais(economizaMais.custo_provavel - economizaMais.acolhe_provavel)})` : ""));
+  atualizarPontes();
   titulo("h-conclusao", `${estado.empresa ? "A " + NOME_EMPRESA[estado.empresa] + " gasta" : "As três companhias gastam"} <em>${fmtReais(t.custo_provavel)} por ano</em> com passageiros afetados; com a Acolhe Aero, a economia é de <em>${fmtReais(economia)}</em> (${fmtPct(100 * economia / t.custo_provavel, 0)}, ${nivelCurto()})`);
 
   // No modo Comparar, cada número grande ganha a linha "Azul · Gol · Latam"
@@ -394,130 +432,166 @@ async function desenharResumo() {
 // BLOCO 2 - companhias (pergunta 6)
 // ---------------------------------------------------------------------------
 async function desenharCompanhias() {
-  const r = await buscar("/api/companhias");
-  const ano = r.ano;
-  const barras = (id, chave) => grafico(id, {
-    type: "bar",
-    data: { labels: ano.map((l) => l.empresa_nome), datasets: [{ data: ano.map((l) => l[chave]), ...estiloBarra(ano.map((l) => COR_EMPRESA[l.empresa] + (estado.empresa && estado.empresa !== l.empresa ? "40" : ""))) }] },
-    options: {
-      layout: { padding: { top: 18 } },
-      scales: { y: { beginAtZero: true, grid: { color: "#EEF1F5" }, ticks: { callback: (v) => v + "%" } }, x: { grid: { display: false } } },
-      plugins: { rotulosNaBarra: { formatar: (v) => fmtPct(v, 2) }, tooltip: { callbacks: { label: (c) => `${fmtPct(c.raw, 2)} dos voos programados` } } },
-    },
-  });
-  const pior = (k) => ano.reduce((a, b) => (b[k] > a[k] ? b : a));
-  const p15 = pior("taxa_atrasados_15min"), p2h = pior("taxa_atrasados_2h"), pc = pior("taxa_cancelados");
-  if (estado.empresa) {
-    // Uma cia escolhida: a frase fala dela e da posição dela entre as três
-    const eu = ano.find((l) => l.empresa === estado.empresa);
-    const r15 = posicao(ano, "taxa_atrasados_15min", estado.empresa), r2h = posicao(ano, "taxa_atrasados_2h", estado.empresa);
-    const lugar15 = ["é a que mais atrasa", "fica no meio entre as três", "é a que menos atrasa"][r15];
-    const lugar2h = ["é a pior", "fica no meio", "é a melhor"][r2h];
-    titulo("h-companhias", `<em>${eu.empresa_nome}</em> ${lugar15}: ${fmtPct(eu.taxa_atrasados_15min, 1)} dos voos com mais de 15 min; nos atrasos longos (&gt; 2 h), que geram custo, ${lugar2h} (${fmtPct(eu.taxa_atrasados_2h, 2)})`);
-  } else titulo("h-companhias", p15.empresa === p2h.empresa
-    ? `<em>${p15.empresa_nome}</em> atrasa mais: ${fmtPct(p15.taxa_atrasados_15min, 1)} dos voos com mais de 15 min e ${fmtPct(p2h.taxa_atrasados_2h, 2)} com mais de 2 h`
-    : `<em>${p15.empresa_nome}</em> atrasa mais (${fmtPct(p15.taxa_atrasados_15min, 1)} &gt; 15 min), mas <em>${p2h.empresa_nome}</em> tem mais atrasos longos, os que geram custo (${fmtPct(p2h.taxa_atrasados_2h, 2)} &gt; 2 h)`);
-  barras("g-q6-15", "taxa_atrasados_15min");
-  barras("g-q6-2h", "taxa_atrasados_2h");
-  barras("g-q6-canc", "taxa_cancelados");
+  const r = await buscar("/api/companhias", { nivel: estado.nivel });
+  const fx = EMPRESAS.map((e) => r.faixas.find((l) => l.empresa === e)).filter(Boolean);
+  // MESMA régua da aba 1: voos com atraso 2-4 h, > 4 h e cancelados, em % dos voos programados
+  const taxa = (l) => 100 * (l.voos_2h_4h + l.voos_acima_4h + l.voos_cancelados) / l.voos_programados;
+  const totalCusto = fx.reduce((s, l) => s + l.custo_provavel, 0);
+  const totalVoos = fx.reduce((s, l) => s + l.voos_programados, 0);
+  const apaga = (e) => (estado.empresa && estado.empresa !== e ? "40" : "");   // cia não escolhida fica clara
+  const eixoPct = { y: { beginAtZero: true, grid: { color: "#EEF1F5" }, ticks: { callback: (v) => v + "%" } }, x: { grid: { display: false } } };
 
-  // Linhas: uma por companhia; a escolhida no filtro fica em destaque
-  const empresas = ["AZU", "GLO", "TAM"];
-  legenda("leg-q6", empresas.map((e) => [NOME_EMPRESA[e], COR_EMPRESA[e]]));
+  // 1) as 3 faixas da aba 1, uma barra por companhia
+  const FAIXAS = [["Atraso 2 a 4 h", "voos_2h_4h"], ["Atraso > 4 h", "voos_acima_4h"], ["Cancelados", "voos_cancelados"]];
+  legenda("leg-q6-faixas", fx.map((l) => [l.empresa_nome, COR_EMPRESA[l.empresa]]));
+  grafico("g-q6-15", {
+    type: "bar",
+    data: { labels: FAIXAS.map((f) => f[0]), datasets: fx.map((l) => ({ label: l.empresa_nome,
+      data: FAIXAS.map(([, k]) => 100 * l[k] / l.voos_programados), ...estiloBarra(COR_EMPRESA[l.empresa] + apaga(l.empresa)) })) },
+    options: { layout: { padding: { top: 18 } }, scales: eixoPct,
+      plugins: { rotulosNaBarra: { formatar: (v) => fmtPct(v, 2) },
+        tooltip: { callbacks: { label: (c) => { const l = fx[c.datasetIndex]; return ` ${l.empresa_nome}: ${fmtPct(c.raw, 2)} (${fmtInt(l[FAIXAS[c.dataIndex][1]])} voos)`; } } } } },
+  });
+
+  // 2) custo por companhia (nível escolhido) = a fatia de cada uma no custo da aba 1
+  document.getElementById("tit-q6-custo").textContent = `Custo por ano (provável, ${nivelCurto()})`;
+  grafico("g-q6-2h", {
+    type: "bar",
+    data: { labels: fx.map((l) => l.empresa_nome), datasets: [{ data: fx.map((l) => l.custo_provavel), ...estiloBarra(fx.map((l) => COR_EMPRESA[l.empresa] + apaga(l.empresa))) }] },
+    options: { layout: { padding: { top: 18 } },
+      scales: { y: { beginAtZero: true, grid: { color: "#EEF1F5" }, ticks: { callback: (v) => fmtCurto(v) } }, x: { grid: { display: false } } },
+      plugins: { rotulosNaBarra: { formatar: (v) => `${fmtReais(v)} · ${fmtPct(100 * v / totalCusto, 0)}` },
+        tooltip: { callbacks: { label: (c) => ` ${fmtReais(c.raw)} (${fmtPct(100 * c.raw / totalCusto, 1)} do custo das três)` } } } },
+  });
+
+  // 3) parte de cada cia nos voos × no custo: quem pesa mais do que o tamanho dela
+  legenda("leg-q6-parte", [["% dos voos programados", COR_CIA], ["% do custo", COR_BARRA]]);
+  grafico("g-q6-canc", {
+    type: "bar",
+    data: { labels: fx.map((l) => l.empresa_nome), datasets: [
+      { label: "% dos voos", data: fx.map((l) => 100 * l.voos_programados / totalVoos), ...estiloBarra(COR_CIA) },
+      { label: "% do custo", data: fx.map((l) => 100 * l.custo_provavel / totalCusto), ...estiloBarra(fx.map((l) => COR_EMPRESA[l.empresa] + apaga(l.empresa))) },
+    ] },
+    options: { layout: { padding: { top: 18 } }, scales: eixoPct,
+      plugins: { rotulosNaBarra: { formatar: (v) => fmtPct(v, 0) }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtPct(c.raw, 1)}` } } } },
+  });
+
+  // Frase-conclusão: quem gera o custo (e a taxa na mesma régua)
+  const porCusto = [...fx].sort((a, b) => b.custo_provavel - a.custo_provavel);
+  const porTaxa = [...fx].sort((a, b) => taxa(b) - taxa(a));
+  if (estado.empresa) {
+    const eu = fx.find((l) => l.empresa === estado.empresa);
+    const lugar = ["a maior", "a segunda maior", "a menor"][porTaxa.indexOf(eu)];
+    titulo("h-companhias", `A <em>${eu.empresa_nome}</em> responde por ${fmtReais(eu.custo_provavel)} (${fmtPct(100 * eu.custo_provavel / totalCusto, 0)} do custo) com ${fmtPct(100 * eu.voos_programados / totalVoos, 0)} dos voos; ${fmtPct(taxa(eu), 2)} dos voos dela têm atraso &gt; 2 h ou são cancelados, ${lugar} taxa das três`);
+    historia.cia = `a ${eu.empresa_nome} gasta <b>${fmtReais(eu.custo_provavel)}</b> (${fmtPct(100 * eu.custo_provavel / totalCusto, 0)} do custo das três)`;
+  } else {
+    const m = porCusto[0], t = porTaxa[0];
+    titulo("h-companhias", `A <em>${m.empresa_nome}</em> é quem mais gasta: ${fmtReais(m.custo_provavel)}, ${fmtPct(100 * m.custo_provavel / totalCusto, 0)} do custo com ${fmtPct(100 * m.voos_programados / totalVoos, 0)} dos voos`
+      + (t.empresa === m.empresa ? `; também tem a maior taxa de voos com atraso &gt; 2 h ou cancelados (${fmtPct(taxa(t), 2)})`
+        : `; a maior taxa de voos com atraso &gt; 2 h ou cancelados é da <em>${t.empresa_nome}</em> (${fmtPct(taxa(t), 2)})`));
+    historia.cia = `a ${m.empresa_nome} é quem mais gasta: <b>${fmtReais(m.custo_provavel)}</b> (${fmtPct(100 * m.custo_provavel / totalCusto, 0)} do custo)`;
+  }
+  // pontualidade ANAC (> 15 min) fica só como nota: é o número da imprensa, mas não gera custo
+  document.getElementById("lead-companhias").innerHTML = `Pergunta 2 · mesma régua da aba 1: atraso de 2 a 4 h, acima de 4 h e cancelado · `
+    + `<span title="Atraso > 15 min é a pontualidade divulgada pela ANAC e pela imprensa; não gera obrigação de assistência">pontualidade ANAC (&gt; 15 min, não gera custo): `
+    + r.ano.map((l) => `${l.empresa_nome} ${fmtPct(l.taxa_atrasados_15min, 1)}`).join(" · ") + "</span>";
+
+  // Mês a mês na MESMA régua: (atrasos > 2 h + cancelados) ÷ voos programados
+  legenda("leg-q6", EMPRESAS.map((e) => [NOME_EMPRESA[e], COR_EMPRESA[e]]));
   grafico("g-q6-mes", {
     type: "line",
     data: {
       labels: MESES,
-      datasets: empresas.map((e) => {
-        const apagada = estado.empresa && estado.empresa !== e;
-        return {
-          label: NOME_EMPRESA[e],
-          data: r.mes.filter((l) => l.empresa === e).sort((a, b) => a.mes - b.mes).map((l) => l.taxa_atrasados_15min),
-          borderColor: COR_EMPRESA[e] + (apagada ? "40" : ""), backgroundColor: COR_EMPRESA[e],
-          borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: .25,
-        };
-      }),
+      datasets: EMPRESAS.map((e) => ({
+        label: NOME_EMPRESA[e],
+        data: r.mes.filter((l) => l.empresa === e).sort((a, b) => a.mes - b.mes)
+          .map((l) => 100 * (l.atrasados_2h + l.cancelados) / l.voos_programados),
+        borderColor: COR_EMPRESA[e] + apaga(e), backgroundColor: COR_EMPRESA[e],
+        borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: .25,
+      })),
     },
     options: {
       interaction: { mode: "index", intersect: false },
-      scales: { y: { beginAtZero: true, grid: { color: "#EEF1F5" }, ticks: { callback: (v) => v + "%" } }, x: { grid: { display: false } } },
-      plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtPct(c.raw, 1)}` } } },
+      scales: eixoPct,
+      plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtPct(c.raw, 2)}` } } },
     },
   });
+  atualizarPontes();
 }
 
 // ---------------------------------------------------------------------------
-// BLOCO 3 - aeroportos (pergunta 7)
+// BLOCO 3 - aeroportos (pergunta 3): MESMA régua (custo e % de voos com atraso > 2 h ou cancelados)
 // ---------------------------------------------------------------------------
+const MIN_PARTIDAS = 1000;   // taxa só com 1.000 partidas ou mais (evita % de aeroporto pequeno)
 async function desenharAeroportos() {
-  const r = await buscar("/api/aeroportos", { empresa: estado.empresa });
-  // Top 10: com "Todas", mostra a Latam (pior taxa) e avisa no título
-  if (estado.comparar) desenharTop10Comparado(r.comparacao);
-  const emp = estado.empresa || "TAM";
-  const top = r.top10.filter((l) => l.empresa === emp).sort((a, b) => b.taxa_atrasados_15min - a.taxa_atrasados_15min);
-  if (!estado.comparar) {
-  legenda("leg-q7", []);
-  document.getElementById("tit-top10").textContent =
-    `Top 10 aeroportos da ${NOME_EMPRESA[emp]}: % de voos com atraso > 15 min` + (estado.empresa ? "" : " (escolha a companhia ou Comparar no topo)");
-  grafico("g-q7", {
-    type: "bar",
-    data: { labels: top.map((l) => rotuloAero2(l.origem)), datasets: [{ data: top.map((l) => l.taxa_atrasados_15min), ...estiloBarra(COR_EMPRESA[emp]) }] },
-    options: {
-      layout: { padding: { top: 20 } },
-      scales: { y: { beginAtZero: true, grid: { color: "#EEF1F5" }, ticks: { callback: (v) => v + "%" } }, x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, font: { size: 11 } } } },
-      plugins: {
-        rotulosNaBarra: { formatar: (v) => fmtPct(v, 1) },
-        tooltip: { callbacks: { label: (c) => { const l = top[c.dataIndex]; return [` > 15 min: ${fmtPct(l.taxa_atrasados_15min, 1)}`, ` > 2 h: ${fmtPct(l.taxa_atrasados_2h, 2)}`, ` cancelados: ${fmtPct(l.taxa_cancelados, 2)}`, ` ${fmtInt(l.voos_programados)} voos programados`]; } } },
-      },
-    },
-  });
+  const r = await buscar("/api/aeroportos", { nivel: estado.nivel });
+  if (r.carregando) { setTimeout(() => seguro(desenharAeroportos), 3000); return; }   // voos ainda carregando no servidor
+  const L = r.lista;
+  const taxa = (l) => (l.voos >= MIN_PARTIDAS ? 100 * (l.atrasados_2h + l.cancelados) / l.voos : null);
+  const doFiltro = estado.empresa ? L.filter((l) => l.empresa === estado.empresa) : L;
+  // soma por aeroporto (as cias do filtro)
+  const porAero = {};
+  for (const l of doFiltro) {
+    const a = (porAero[l.origem] ||= { origem: l.origem, voos: 0, atrasados_2h: 0, cancelados: 0, custo_provavel: 0, pax_afetados: 0 });
+    a.voos += l.voos; a.atrasados_2h += l.atrasados_2h; a.cancelados += l.cancelados; a.custo_provavel += l.custo_provavel; a.pax_afetados += l.pax_afetados;
+  }
+  const custoTotal = Object.values(porAero).reduce((s, a) => s + a.custo_provavel, 0);
+  const top = Object.values(porAero).sort((a, b) => b.custo_provavel - a.custo_provavel).slice(0, 10);
+  const cel = (e, icao) => L.find((l) => l.empresa === e && l.origem === icao);
+
+  // Gráfico: os 10 aeroportos onde está o custo (é a fatia do custo da aba 1/2)
+  document.getElementById("tit-top10").textContent = `10 aeroportos com mais custo (provável, ${nivelCurto()})` + (estado.empresa ? ` · ${NOME_EMPRESA[estado.empresa]}` : "");
+  const eixo = { y: { beginAtZero: true, grid: { color: "#EEF1F5" }, ticks: { callback: (v) => fmtCurto(v) } }, x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, font: { size: 10 } } } };
+  const dica = (icao, e) => {
+    const l = e ? cel(e, icao) : porAero[icao];
+    if (!l) return " sem voos";
+    const t = taxa(l);
+    return [` custo: ${fmtReais(l.custo_provavel)} (${fmtPct(100 * l.custo_provavel / custoTotal, 1)})`, ` ${fmtInt(l.pax_afetados)} passageiros afetados`,
+      ` atraso > 2 h ou cancelados: ${t == null ? "menos de 1.000 partidas" : fmtPct(t, 2)}`, ` ${fmtInt(l.voos)} partidas`];
+  };
+  if (estado.comparar) {
+    legendaCias("leg-q7");
+    grafico("g-q7", { type: "bar",
+      data: { labels: top.map((a) => rotuloAero2(a.origem)), datasets: EMPRESAS.map((e) => ({ label: NOME_EMPRESA[e],
+        data: top.map((a) => (cel(e, a.origem) || {}).custo_provavel ?? null), ...estiloBarra(COR_EMPRESA[e]) })) },
+      options: { scales: eixo, plugins: { tooltip: { callbacks: { title: (c) => rotuloAero(top[c[0].dataIndex].origem),
+        label: (c) => [` ${c.dataset.label}`, ...dica(top[c.dataIndex].origem, EMPRESAS[c.datasetIndex])] } } } } });
+  } else {
+    legenda("leg-q7", []);
+    grafico("g-q7", { type: "bar",
+      data: { labels: top.map((a) => rotuloAero2(a.origem)), datasets: [{ data: top.map((a) => a.custo_provavel), ...estiloBarra(corDaVez()) }] },
+      options: { layout: { padding: { top: 20 } }, scales: eixo,
+        plugins: { rotulosNaBarra: { formatar: (v) => fmtPct(100 * v / custoTotal, 0) },
+          tooltip: { callbacks: { title: (c) => rotuloAero(top[c[0].dataIndex].origem), label: (c) => dica(top[c.dataIndex].origem) } } } } });
   }
 
-  const fonte = estado.empresa ? top : r.comparacao;
-  const pa = fonte.reduce((a, b) => (b.taxa_atrasados_15min > a.taxa_atrasados_15min ? b : a));
-  titulo("h-aeroportos", `Pior ponto: <em>${NOME_EMPRESA[pa.empresa]} em ${nomeAero(pa.origem)}</em>, com ${fmtPct(pa.taxa_atrasados_15min, 1)} dos voos atrasando mais de 15 min`);
+  // Frase: onde está o custo + pior taxa entre os aeroportos grandes (mesma régua)
+  const a1 = top[0];
+  const candidatos = (estado.empresa ? [estado.empresa] : EMPRESAS).flatMap((e) => top.map((a) => ({ e, a: a.origem, t: taxa(cel(e, a.origem) || { voos: 0 }) })))
+    .filter((x) => x.t != null).sort((x, y) => y.t - x.t);
+  const pior = candidatos[0];
+  titulo("h-aeroportos", `<em>${nomeAero(a1.origem)}</em> concentra ${fmtPct(100 * a1.custo_provavel / custoTotal, 0)} do custo${estado.empresa ? " da " + NOME_EMPRESA[estado.empresa] : ""} (${fmtReais(a1.custo_provavel)})`
+    + (pior ? `; a pior taxa entre esses aeroportos é <em>${NOME_EMPRESA[pior.e]} em ${nomeAero(pior.a)}</em>: ${fmtPct(pior.t, 2)} dos voos com atraso &gt; 2 h ou cancelados` : ""));
+  historia.aero = `<b>${nomeAero(a1.origem)}</b> concentra ${fmtPct(100 * a1.custo_provavel / custoTotal, 0)} do custo${estado.empresa ? " da " + NOME_EMPRESA[estado.empresa] : ""}`;
 
-  // Mapa de calor: aeroporto (linha) × companhia (coluna)
-  const porAero = {};
-  r.comparacao.forEach((l) => { (porAero[l.origem] ||= { cidade: l.origem_cidade, v: {} }).v[l.empresa] = l; });
-  const max = Math.max(...r.comparacao.map((l) => l.taxa_atrasados_15min));
-  const linhas = Object.entries(porAero).sort((a, b) => Math.max(...Object.values(b[1].v).map((x) => x.taxa_atrasados_15min)) - Math.max(...Object.values(a[1].v).map((x) => x.taxa_atrasados_15min)));
-  let html = `<table class="calor"><thead><tr><th>Aeroporto</th>${["AZU", "GLO", "TAM"].map((e) => `<th class="n">${NOME_EMPRESA[e]}</th>`).join("")}</tr></thead><tbody>`;
-  for (const [icao, a] of linhas) {
-    html += `<tr><td>${esc(nomeAero(icao))} <span class="nota">(${icao})</span></td>`;
-    for (const e of ["AZU", "GLO", "TAM"]) {
-      const l = a.v[e];
-      if (!l) { html += `<td class="cel" style="background:#F4F6F8;color:#9AA7B6">–</td>`; continue; }
-      const c = corCalor(l.taxa_atrasados_15min / max);
+  // Mapa de calor: os mesmos 10 aeroportos × companhia, % de voos com atraso > 2 h ou cancelados
+  const valores = top.flatMap((a) => EMPRESAS.map((e) => taxa(cel(e, a.origem) || { voos: 0 }))).filter((v) => v != null);
+  const max = Math.max(...valores, 0.01);
+  let html = `<table class="calor"><thead><tr><th>Aeroporto</th>${EMPRESAS.map((e) => `<th class="n">${NOME_EMPRESA[e]}</th>`).join("")}</tr></thead><tbody>`;
+  for (const a of top) {
+    html += `<tr><td>${esc(nomeAero(a.origem))} <span class="nota">(${a.origem})</span></td>`;
+    for (const e of EMPRESAS) {
+      const l = cel(e, a.origem), t = l ? taxa(l) : null;
+      if (t == null) { html += `<td class="cel" style="background:#F4F6F8;color:#9AA7B6">–</td>`; continue; }
+      const c = corCalor(t / max);
       const realce = estado.empresa && estado.empresa !== e ? "opacity:.35;" : "";
-      html += `<td class="cel" style="background:${c.fundo};color:${c.texto};${realce}" data-dica="<b>${esc(rotuloAero(icao))} · ${NOME_EMPRESA[e]}</b><br>&gt; 15 min: ${fmtPct(l.taxa_atrasados_15min, 1)}<br>&gt; 2 h: ${fmtPct(l.taxa_atrasados_2h, 2)}<br>cancelados: ${fmtPct(l.taxa_cancelados, 2)}<br>${fmtInt(l.voos_programados)} voos">${fmtPct(l.taxa_atrasados_15min, 1)}</td>`;
+      html += `<td class="cel" style="background:${c.fundo};color:${c.texto};${realce}" data-dica="<b>${esc(rotuloAero(a.origem))} · ${NOME_EMPRESA[e]}</b><br>atraso &gt; 2 h: ${fmtInt(l.atrasados_2h)} voos<br>cancelados: ${fmtInt(l.cancelados)} voos<br>${fmtInt(l.voos)} partidas<br>custo: ${fmtReais(l.custo_provavel)}">${fmtPct(t, 2)}</td>`;
     }
     html += "</tr>";
   }
-  html += `</tbody></table><div class="escala">0% <span class="barra" style="background:linear-gradient(90deg,${corCalor(0).fundo},${corCalor(1).fundo})"></span> ${fmtPct(max, 0)} · "–" = menos de 1.000 partidas</div>`;
+  html += `</tbody></table><div class="escala">0% <span class="barra" style="background:linear-gradient(90deg,${corCalor(0).fundo},${corCalor(1).fundo})"></span> ${fmtPct(max, 1)} · "–" = menos de 1.000 partidas da companhia</div>`;
   document.getElementById("calor-q7").innerHTML = html;
-}
-
-/** Modo Comparar: os 10 aeroportos com pior taxa (em qualquer cia), as 3 cias lado a lado. */
-function desenharTop10Comparado(comp) {
-  const porAero = {};
-  comp.forEach((l) => { (porAero[l.origem] ||= { cidade: l.origem_cidade, v: {} }).v[l.empresa] = l; });
-  const top = Object.entries(porAero)
-    .sort((a, b) => Math.max(...Object.values(b[1].v).map((x) => x.taxa_atrasados_15min)) - Math.max(...Object.values(a[1].v).map((x) => x.taxa_atrasados_15min)))
-    .slice(0, 10);
-  document.getElementById("tit-top10").textContent = "10 aeroportos com maior % de voos com atraso > 15 min, por companhia";
-  legendaCias("leg-q7");
-  grafico("g-q7", {
-    type: "bar",
-    data: {
-      labels: top.map(([icao]) => rotuloAero2(icao)),
-      datasets: EMPRESAS.map((e) => ({ label: NOME_EMPRESA[e], data: top.map(([, a]) => (a.v[e] ? a.v[e].taxa_atrasados_15min : null)), ...estiloBarra(COR_EMPRESA[e]) })),
-    },
-    options: {
-      scales: { y: { beginAtZero: true, grid: { color: "#EEF1F5" }, ticks: { callback: (v) => v + "%" } }, x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, font: { size: 11 } } } },
-      plugins: { tooltip: { callbacks: { label: (c) => (c.raw == null ? ` ${c.dataset.label}: menos de 1.000 partidas` : ` ${c.dataset.label}: ${fmtPct(c.raw, 1)}`) } } },
-    },
-  });
+  atualizarPontes();
 }
 
 // ---------------------------------------------------------------------------
@@ -533,6 +607,8 @@ async function desenharHorarios() {
     const v = ls.reduce((s, l) => s + l.voos, 0), af = ls.reduce((s, l) => s + l.voos_afetados, 0);
     return { n, pct: v ? (100 * af) / v : 0 };
   }).sort((a, b) => b.pct - a.pct);
+  historia.faixa = faixas[0].n.replace(/ \(.*/, "");
+  atualizarPontes();
   titulo("h-horarios", `${prefixoCia()}oos da <em>${faixas[0].n}</em> são os mais afetados: ${fmtPct(faixas[0].pct, 1)} com atraso &gt; 2 h ou cancelados; a menor taxa é a da ${faixas[3].n}, com ${fmtPct(faixas[3].pct, 1)}`);
   let html = `<table class="calor horas"><thead><tr><th></th>${[...Array(24).keys()].map((h) => `<th>${h}h</th>`).join("")}</tr></thead><tbody>`;
   for (let d = 0; d < 7; d++) {
@@ -688,6 +764,11 @@ async function desenharReclamacoes() {
     const minC = Math.min(...cors), maxC = Math.max(...cors);
     titulo("h-reclamacoes", `${minC >= 0.4 ? "Mais passageiros afetados, mais reclamações" : "A ligação entre afetados e reclamações muda de uma companhia para outra"}: correlação de <em>${num(minC)} a ${num(maxC)}</em> no mesmo mês (${forca(minC) === forca(maxC) ? forca(minC) : forca(minC) + " a " + forca(maxC)}); ${NOME_EMPRESA[maisRec.empresa]} é a que mais recebe reclamações por afetado`);
   }
+  {
+    const cs = r.correlacao.map((c) => c.correlacao_mesmo_mes), mn = Math.min(...cs);
+    historia.sente = mn >= 0.4 ? `correlação <b>${forca(mn)}</b>: mais passageiros afetados, mais reclamações` : "a ligação entre afetados e reclamações varia por companhia";
+    atualizarPontes();
+  }
   legenda("leg-q5", empresas.map((e) => [NOME_EMPRESA[e], COR_EMPRESA[e]]));
   grafico("g-q5", {
     type: "line",
@@ -735,7 +816,7 @@ async function desenharExplorar() {
       `<div class="kpi" style="grid-column:1/-1"><div class="titulo">Preparando os voos</div>
         <div class="valor">${r.pct != null ? r.pct + "%" : fmtCurto(r.voos) + " voos"}</div>
         <div class="detalhe">só na primeira vez depois de ligar o servidor</div></div>`;
-    document.getElementById("tit-x").textContent = "Carregando os voos de 2025…";
+    document.getElementById("tit-x").textContent = `Carregando os voos de ${anoAtual()}…`;
     setTimeout(() => { if (meu === pedidoExplorar) seguro(desenharExplorar); }, 3000);
     return;
   }
@@ -825,6 +906,10 @@ async function desenharPremissas() {
     { t: "Dif. (p.p.)", k: (l) => num(l.diferenca_pp), n: true },
     { t: "Fonte", k: (l) => `<span class="nota">${esc(l.fonte)}</span>`, html: true },
   ], r.conferencia);
+  // Só 2025 tem números publicados da ANAC copiados no script (critério ±2 p.p.)
+  if (!r.conferencia.length)
+    document.getElementById("tab-conferencia").innerHTML =
+      `<p class="nota">Sem valores publicados da ANAC cadastrados para ${anoAtual()}: a conferência (±2 p.p.) foi feita com 2025.</p>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -864,6 +949,29 @@ function escolherEmpresa(v) {
   return atualizarTudo();
 }
 
+/**
+ * Troca o ano em todo o painel (caixa "Ano" do topo).
+ *   Cada ano é um banco; os menus do Explorar (aeroportos) também mudam.
+ *   Em ano novo, o servidor lê os voos do Explorar na 1ª vez (~1 min).
+ */
+async function escolherAno(v) {
+  estado.ano = Number(v) || null;
+  document.querySelectorAll(".ano-atual").forEach((el) => { el.textContent = anoAtual(); });
+  try { preencherMenusExplorar(await buscar("/api/filtros")); } catch (e) { console.error(e); }
+  await Promise.all([atualizarTudo(), seguro(desenharPremissas)]);
+}
+
+/** Preenche os menus do Explorar com os aeroportos do ano (mantém a escolha se ainda existir). */
+function preencherMenusExplorar(f) {
+  (f.cadastro || []).forEach((a) => { if (a.cidade) CIDADE_AEROPORTO[a.icao] = a.cidade; });
+  const opAero = f.aeroportos.map((a) => `<option value="${esc(a.origem)}">${esc(rotuloAero(a.origem))}</option>`).join("");
+  for (const id of ["x-origem", "x-destino"]) {
+    const sel = document.getElementById(id), antes = sel.value;
+    sel.innerHTML = `<option value="">${id === "x-origem" ? "todas" : "todos"}</option>` + opAero;
+    sel.value = [...sel.options].some((o) => o.value === antes) ? antes : "";
+  }
+}
+
 async function atualizarTudo() {
   await Promise.all([desenharResumo, desenharCompanhias, desenharAeroportos, desenharHorarios, desenharAlvos, desenharReclamacoes, desenharExplorar].map(seguro));
 }
@@ -893,6 +1001,7 @@ function mostrarAba(nome) {
   const i = ORDEM_ABAS.indexOf(nome);
   document.getElementById("anterior").disabled = i === 0;
   document.getElementById("proximo").disabled = i === ORDEM_ABAS.length - 1;
+  document.getElementById("proximo").textContent = PROXIMA[nome] ? `${PROXIMA[nome]} →` : "próximo →";
   // gráficos criados com a aba escondida têm tamanho zero: ajusta ao aparecer
   Object.values(graficos).forEach((g) => { g.resize(); g.update("none"); });
 }
@@ -920,6 +1029,15 @@ async function iniciar() {
   const status = document.getElementById("status");
   try {
     await decidirModo();
+    // Anos disponíveis: ao vivo pergunta à API; no estático vem no manifesto
+    try {
+      const a = modo.estatico ? { padrao: modo.manifesto?.ano_padrao, anos: modo.manifesto?.anos } : await buscar("/api/anos");
+      if (a && a.padrao && a.anos?.length) { anos.padrao = a.padrao; anos.lista = a.anos; }
+    } catch { /* servidor antigo sem /api/anos: fica só o ano padrão */ }
+    const selAno = document.getElementById("f-ano");
+    selAno.innerHTML = anos.lista.map((a) => `<option value="${a === anos.padrao ? "" : a}">${a}</option>`).join("");
+    selAno.disabled = anos.lista.length < 2;
+    document.querySelectorAll(".ano-atual").forEach((el) => { el.textContent = anoAtual(); });
     const f = await buscar("/api/filtros");
     if (modo.estatico) {
       const quando = modo.manifesto ? new Date(modo.manifesto.gerado_em).toLocaleDateString("pt-BR") : "";
@@ -937,10 +1055,7 @@ async function iniciar() {
     }
     // preenche os menus do "explorar"
     document.getElementById("x-mes").insertAdjacentHTML("beforeend", MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join(""));
-    (f.cadastro || []).forEach((a) => { if (a.cidade) CIDADE_AEROPORTO[a.icao] = a.cidade; });
-    const opAero = f.aeroportos.map((a) => `<option value="${esc(a.origem)}">${esc(rotuloAero(a.origem))}</option>`).join("");
-    document.getElementById("x-origem").insertAdjacentHTML("beforeend", opAero);
-    document.getElementById("x-destino").insertAdjacentHTML("beforeend", opAero);
+    preencherMenusExplorar(f);
     document.getElementById("x-faixa").insertAdjacentHTML("beforeend", f.faixas_horarias.map((x) => `<option>${esc(x)}</option>`).join(""));
   } catch (e) {
     status.className = "status erro"; status.textContent = "sem conexão com o banco";
@@ -953,8 +1068,10 @@ async function iniciar() {
     if (b) escolherEmpresa(b.dataset.v);
   });
   document.getElementById("x-empresa").addEventListener("change", (e) => escolherEmpresa(e.target.value));
+  // Ano: troca o banco lido por todas as abas
+  document.getElementById("f-ano").addEventListener("change", (e) => escolherAno(e.target.value));
   // Realista × Obrigação legal: redesenha tudo que mostra custo (abas 1, 4, 6 e Explorar)
-  ligarSegmentado("f-nivel", "nivel", () => Promise.all([desenharResumo, desenharSegmentos, desenharAlvos, desenharExplorar].map(seguro)));
+  ligarSegmentado("f-nivel", "nivel", () => Promise.all([desenharResumo, desenharCompanhias, desenharAeroportos, desenharSegmentos, desenharAlvos, desenharExplorar].map(seguro)));
   ligarSegmentado("f-dimensao", "dimensao", () => seguro(desenharSegmentos));
   // Limpar filtros do Explorar: volta cada menu ao padrão e redesenha
   document.getElementById("x-limpar").addEventListener("click", () => {

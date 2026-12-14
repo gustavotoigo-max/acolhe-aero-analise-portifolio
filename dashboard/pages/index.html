@@ -16,11 +16,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Acolhe Aero · Atrasos e custos 2025</title>
+  <title>Acolhe Aero · Atrasos e custos 2023 a 2025</title>
   <link rel="icon" href="icone.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="estilo.css?v=8">
+  <link rel="stylesheet" href="estilo.css?v=10">
 </head>
 <body>
 
@@ -31,7 +31,7 @@
   <!-- volta ao portfólio: só aparece no GitHub Pages (app.js esconde no PC e no túnel) -->
   <a href="../" class="voltar-portfolio" id="voltar-portfolio" hidden>← Portfólio</a>
   <img src="logo.png" alt="Acolhe Aero" class="lateral-logo">
-  <div class="lateral-app">Atrasos, cancelamentos e custos com passageiros<br><span>Azul, Gol e Latam · voos domésticos 2025</span></div>
+  <div class="lateral-app">Atrasos, cancelamentos e custos com passageiros<br><span>Azul, Gol e Latam · voos domésticos <span class="ano-atual">2025</span></span></div>
   <div class="lateral-titulo">Perguntas</div>
   <ol class="lateral-perguntas">
     <li data-aba="problema"><span>1</span>Quanto as companhias gastam com passageiros por causa de atrasos e cancelamentos?</li>
@@ -42,7 +42,7 @@
     <li data-aba="economia"><span>6</span>Onde cada tipo de gasto pode melhorar?</li>
     <li data-aba="economia"><span>7</span>Quanto se economiza com cada melhoria?</li>
   </ol>
-  <div class="lateral-rodape">Dados abertos ANAC · 2025</div>
+  <div class="lateral-rodape">Dados abertos ANAC · <span class="ano-atual">2025</span></div>
 </aside>
 
 <div class="conteudo">
@@ -51,6 +51,10 @@
 <header class="topo">
   <div class="topo-linha">
     <div class="filtros">
+      <div class="filtro">
+        <label class="rotulo" for="f-ano">Ano</label>
+        <select id="f-ano" class="seletor-ano" title="Ano analisado: todas as páginas mudam junto"><option value="">2025</option></select>
+      </div>
       <div class="filtro">
         <span class="rotulo">Companhia</span>
         <div class="segmentado" id="f-empresa">
@@ -88,7 +92,7 @@
 <section class="aba ativa" id="aba-inicio">
   <div class="inicio-grade">
     <div class="inicio-capa">
-      <p class="inicio-tag">Projeto final · Análise de Dados · dados abertos ANAC 2025</p>
+      <p class="inicio-tag">Projeto final · Análise de Dados · dados abertos ANAC <span class="ano-atual">2025</span></p>
       <h2 class="inicio-titulo">Quanto custa um passageiro esperando no aeroporto?</h2>
       <p class="inicio-texto">A <b>Acolhe Aero</b> cuida dos passageiros quando o voo atrasa ou é cancelado: alimentação, hotel e transporte. Para oferecer o serviço à <b>Azul</b>, à <b>Gol</b> e à <b>Latam</b>, ela precisa saber quanto isso custa hoje, onde e quando acontece e quanto dá para economizar.</p>
       <p class="inicio-texto">Por atender as três juntas, a Acolhe tem <b>convênios</b> com restaurantes, hotéis e transporte perto dos aeroportos e paga menos do que cada companhia pagaria sozinha.</p>
@@ -121,7 +125,7 @@
       <div class="grafico"><canvas id="g-eventos"></canvas></div>
     </figure>
     <figure class="cartao">
-      <figcaption>O que a Resolução ANAC 400 obrigava em 2025</figcaption>
+      <figcaption>O que a Resolução ANAC 400 obrigava em <span class="ano-atual">2025</span></figcaption>
       <table class="regras">
         <tr><td><span class="gatilho">Atraso &gt; 2 h</span></td><td>Alimentação (voucher)</td></tr>
         <tr><td><span class="gatilho">Atraso &gt; 4 h</span></td><td>Hospedagem + transporte, se houver pernoite</td></tr>
@@ -134,13 +138,13 @@
 
 <!-- ============ 2. QUEM ATRASA (pergunta 2) ============ -->
 <section class="aba" id="aba-companhias">
-  <div class="cabeca"><h2 id="h-companhias">…</h2><p class="lead">Pergunta 2 · % dos voos programados em cada régua (taxa, porque as companhias têm volumes diferentes)</p></div>
+  <div class="cabeca"><h2 id="h-companhias">…</h2><p class="ponte" id="ponte-companhias"></p><p class="lead" id="lead-companhias">Pergunta 2 · mesma régua da aba 1: atraso de 2 a 4 h, acima de 4 h e cancelado</p></div>
   <div class="corpo l-companhias">
-    <figure class="cartao"><figcaption>Atraso &gt; 15 min</figcaption><div class="grafico"><canvas id="g-q6-15"></canvas></div></figure>
-    <figure class="cartao"><figcaption>Atraso &gt; 2 h</figcaption><div class="grafico"><canvas id="g-q6-2h"></canvas></div></figure>
-    <figure class="cartao"><figcaption>Cancelados</figcaption><div class="grafico"><canvas id="g-q6-canc"></canvas></div></figure>
+    <figure class="cartao"><figcaption>Voos que geram obrigação (% dos voos programados)</figcaption><div class="legenda" id="leg-q6-faixas"></div><div class="grafico"><canvas id="g-q6-15"></canvas></div></figure>
+    <figure class="cartao"><figcaption id="tit-q6-custo">Custo por ano</figcaption><div class="grafico"><canvas id="g-q6-2h"></canvas></div></figure>
+    <figure class="cartao"><figcaption>Parte de cada companhia: voos × custo</figcaption><div class="legenda" id="leg-q6-parte"></div><div class="grafico"><canvas id="g-q6-canc"></canvas></div></figure>
     <figure class="cartao larga">
-      <figcaption>Atraso &gt; 15 min, mês a mês (% dos voos programados)</figcaption>
+      <figcaption>Voos com atraso &gt; 2 h ou cancelados, mês a mês (% dos voos programados)</figcaption>
       <div class="legenda" id="leg-q6"></div>
       <div class="grafico"><canvas id="g-q6-mes"></canvas></div>
     </figure>
@@ -149,7 +153,7 @@
 
 <!-- ============ 3. ONDE (pergunta 3) ============ -->
 <section class="aba" id="aba-aeroportos">
-  <div class="cabeca"><h2 id="h-aeroportos">…</h2><p class="lead">Pergunta 3 · aeroporto de origem, só com 1.000 partidas ou mais da companhia no ano</p></div>
+  <div class="cabeca"><h2 id="h-aeroportos">…</h2><p class="ponte" id="ponte-aeroportos"></p><p class="lead">Pergunta 3 · mesma régua: custo e % dos voos com atraso &gt; 2 h ou cancelados, por aeroporto de origem</p></div>
   <div class="corpo l-dois">
     <figure class="cartao">
       <figcaption id="tit-top10">Top 10 aeroportos</figcaption>
@@ -157,7 +161,7 @@
       <div class="grafico"><canvas id="g-q7"></canvas></div>
     </figure>
     <figure class="cartao">
-      <figcaption>Mesmo aeroporto, companhias diferentes (% atraso &gt; 15 min)</figcaption>
+      <figcaption>Mesmos aeroportos, por companhia: % dos voos com atraso &gt; 2 h ou cancelados</figcaption>
       <div id="calor-q7" class="rolagem-interna"></div>
     </figure>
   </div>
@@ -165,7 +169,7 @@
 
 <!-- ============ 4. QUANDO (pergunta 4) ============ -->
 <section class="aba" id="aba-horarios">
-  <div class="cabeca"><h2 id="h-horarios">…</h2><p class="lead">Pergunta 4 · em que horário e onde cada tipo de gasto aparece</p></div>
+  <div class="cabeca"><h2 id="h-horarios">…</h2><p class="ponte" id="ponte-horarios"></p><p class="lead">Pergunta 4 · em que horário e onde cada tipo de gasto aparece</p></div>
   <div class="corpo l-horarios">
     <figure class="cartao">
       <figcaption>% dos voos com atraso &gt; 2 h ou cancelados, por dia e hora prevista (hora local)</figcaption>
@@ -187,7 +191,7 @@
 
 <!-- ============ 5. O PASSAGEIRO SENTE (pergunta 5) ============ -->
 <section class="aba" id="aba-reclamacoes">
-  <div class="cabeca"><h2 id="h-reclamacoes">…</h2><p class="lead">Pergunta 5 · reclamações no Consumidor.gov sobre atraso, cancelamento e falta de assistência</p></div>
+  <div class="cabeca"><h2 id="h-reclamacoes">…</h2><p class="ponte" id="ponte-reclamacoes"></p><p class="lead">Pergunta 5 · reclamações no Consumidor.gov sobre atraso, cancelamento e falta de assistência</p></div>
   <div class="corpo l-reclamacoes">
     <div class="kpis" id="kpis-q5"></div>
     <figure class="cartao">
@@ -201,7 +205,7 @@
 
 <!-- ============ 6. A SOLUÇÃO (perguntas 6 e 7) ============ -->
 <section class="aba" id="aba-economia">
-  <div class="cabeca"><h2 id="h-economia">…</h2><p class="lead">Perguntas 6 e 7 · onde melhorar e quanto se economiza com a Acolhe Aero cuidando dos passageiros</p></div>
+  <div class="cabeca"><h2 id="h-economia">…</h2><p class="ponte" id="ponte-economia"></p><p class="lead">Perguntas 6 e 7 · onde melhorar e quanto se economiza com a Acolhe Aero cuidando dos passageiros</p></div>
   <div class="corpo l-dois">
     <figure class="cartao">
       <figcaption id="tit-q4">Custo por tipo de gasto, cenário provável <span class="selo-est">estimativa</span></figcaption>
@@ -226,7 +230,7 @@
 
 <!-- ============ CONCLUSÃO: as 7 perguntas respondidas (frases calculadas, mudam com os filtros) ============ -->
 <section class="aba" id="aba-conclusao">
-  <div class="cabeca"><h2 id="h-conclusao">…</h2><p class="lead">As 7 perguntas respondidas · as respostas mudam com os filtros do topo · clique para ver a aba</p></div>
+  <div class="cabeca"><h2 id="h-conclusao">…</h2><p class="ponte" id="ponte-conclusao"></p><p class="lead">As 7 perguntas respondidas · as respostas mudam com os filtros do topo · clique para ver a aba</p></div>
   <div class="corpo">
     <ol class="respostas">
       <li data-ir="problema"><span class="cap-n">1</span><div><b>Quanto as companhias gastam com passageiros por causa de atrasos e cancelamentos?</b><p id="r-1">…</p></div></li>
@@ -243,7 +247,7 @@
 
 <!-- ============ EXPLORAR (apoio): filtros livres voo a voo ============ -->
 <section class="aba" id="aba-explorar">
-  <div class="cabeca"><h2>Explorar voo a voo</h2><p class="lead">Consulta direta na view <code>vw_analise_voo</code> (cada voo de 2025)</p></div>
+  <div class="cabeca"><h2>Explorar voo a voo</h2><p class="lead">Consulta direta na view <code>vw_analise_voo</code> (cada voo de <span class="ano-atual">2025</span>)</p></div>
   <div class="corpo l-explorar">
     <!-- coluna da esquerda: filtros e números, um embaixo do outro -->
     <div class="x-lateral">
@@ -296,7 +300,7 @@
     <!-- Fontes: faixa embaixo, links abrem em nova aba -->
     <div class="cartao fontes">
       <div class="fontes-titulo">Fontes dos dados</div>
-      <div><a href="https://sistemas.anac.gov.br/dadosabertos/" target="_blank" rel="noopener">Dados abertos ANAC ↗</a><span>VRA 2025, Dados Estatísticos, Consumidor.gov</span></div>
+      <div><a href="https://sistemas.anac.gov.br/dadosabertos/" target="_blank" rel="noopener">Dados abertos ANAC ↗</a><span>VRA <span class="ano-atual">2025</span>, Dados Estatísticos, Consumidor.gov</span></div>
       <div><a href="https://sas.anac.gov.br/sas/downloads/" target="_blank" rel="noopener">DataSAS ANAC ↗</a><span>microdados BASICA e COMBINADA, tarifas</span></div>
       <div><a href="https://sistemas.anac.gov.br/dadosabertos/Aerodromos/Aer%C3%B3dromos%20P%C3%BAblicos/Lista%20de%20aer%C3%B3dromos%20p%C3%BAblicos/AerodromosPublicos.csv" target="_blank" rel="noopener">Aeródromos públicos ↗</a><span>cidade de cada aeroporto</span></div>
       <div><b>Preços</b><span>Kantar 2025, ABBT/Mosaiclab 2024, FOHB/HotelInvest 2025</span></div>
@@ -317,6 +321,6 @@
 
 <div id="dica" class="dica" hidden></div>
 <script src="vendor/chart.umd.min.js"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
