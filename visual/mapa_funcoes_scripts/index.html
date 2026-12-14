@@ -34,7 +34,7 @@ code,.fn{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
 .route{position:relative;display:grid;gap:14px;padding-left:46px}
 .route::before{content:"";position:absolute;left:17px;top:8px;bottom:8px;width:6px;border-radius:3px;background:var(--navy)}
 .stop{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 20px}
-.stop::before{content:attr(data-n);position:absolute;left:-46px;top:12px;width:40px;height:40px;border-radius:50%;background:var(--teal);color:#fff;border:4px solid var(--bg);display:grid;place-items:center;font:800 15px Nunito,sans-serif}
+.stop::before{content:attr(data-n);box-sizing:border-box;position:absolute;left:-47px;top:12px;width:40px;height:40px;border-radius:50%;background:var(--teal);color:#fff;border:4px solid var(--bg);display:grid;place-items:center;font:800 15px Nunito,sans-serif}
 .stop.help::before{background:var(--sky);color:#0B2440}
 .stop .fn{font-weight:700;color:var(--navy);font-size:16px;overflow-wrap:anywhere}
 .stop .what{margin:2px 0 0}
