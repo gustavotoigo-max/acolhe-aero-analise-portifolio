@@ -293,7 +293,7 @@ function consultar(f) {
  * Soma colunas por companhia + uma dimensão (usado nas abas 4 e 6, nível obrigação legal).
  *   empresa : "AZU" | "GLO" | "TAM" | null (= as três)
  *   dim     : "origem" | "rota" | "mes" | "nome_dia_semana" | "faixa_horaria"
- *   colunas : nomes das colunas a somar (ex.: "cia_alimentacao_provavel")
+ *   colunas : nomes das colunas a somar (ex.: "cia_alimentacao_provavel"); "voos" conta os voos
  * Devolve lista de { empresa, valor, <coluna>: soma, ... }.
  */
 function agrupar(empresa, dim, colunas) {
@@ -306,7 +306,7 @@ function agrupar(empresa, dim, colunas) {
     const k = emp[i] * 1e6 + colDim[i];
     let a = somas.get(k);
     if (!a) { a = new Float64Array(colunas.length); somas.set(k, a); }
-    for (let j = 0; j < colunas.length; j++) a[j] += cols[colunas[j]][i];
+    for (let j = 0; j < colunas.length; j++) a[j] += colunas[j] === "voos" ? 1 : cols[colunas[j]][i];   // "voos" = contagem
   }
   return [...somas.entries()].map(([k, a]) => {
     const e = Math.floor(k / 1e6), v = k % 1e6;

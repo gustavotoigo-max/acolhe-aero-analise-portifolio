@@ -74,9 +74,10 @@ function arquivoEstatico(caminho, params) {
 
 /** Todas as combinações que a página pode pedir. */
 function pedidos() {
-  const lista = [["/api/filtros", {}], ["/api/companhias", {}], ["/api/reclamacoes", {}], ["/api/premissas", {}]];
+  const lista = [["/api/filtros", {}], ["/api/reclamacoes", {}], ["/api/premissas", {}]];
+  for (const nivel of NIVEIS) lista.push(["/api/companhias", { nivel }], ["/api/aeroportos", { nivel }]);
   for (const empresa of EMPRESAS) {
-    lista.push(["/api/aeroportos", { empresa }], ["/api/horarios", { empresa }]);
+    lista.push(["/api/horarios", { empresa }]);
     for (const nivel of NIVEIS) {
       lista.push(["/api/resumo", { empresa, nivel }], ["/api/economia", { empresa, nivel }]);
       for (const dimensao of DIMENSOES) lista.push(["/api/segmentos", { empresa, dimensao, nivel }]);

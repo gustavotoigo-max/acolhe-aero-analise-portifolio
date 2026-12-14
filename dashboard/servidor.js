@@ -234,21 +234,34 @@ function registrarRotas(app) {
   }));
 
   // Pergunta 6: quais companhias atrasam mais (ano e mês a mês)
+  // Pergunta 2 (quem gera o custo): MESMA régua da aba 1, por companhia.
+  //   faixas : voos 2-4 h, > 4 h e cancelados + custo (res_q1_total_empresa, nível escolhido)
+  //   mes    : % dos voos com atraso > 2 h ou cancelados, mês a mês (res_q6_empresa_mes)
+  //   ano    : res_q6_empresa (traz também o > 15 min, usado só como nota de pontualidade)
   app.get("/api/companhias", rota(async (req, { q }) => {
     const f = filtroEmpresa(null);   // sempre as três, para comparar
+    const pre = lerNivel(req) === "realista" ? "_real" : "";
     return {
+      faixas: await q(
+        `SELECT empresa, empresa_nome, voos_programados, voos_2h_4h, voos_acima_4h, voos_cancelados,
+                pax_transportados, pax_afetados, cia${pre}_total_provavel AS custo_provavel
+           FROM res_q1_total_empresa ${f.sql} ORDER BY empresa`, f.valores),
       ano: await q(`SELECT * FROM res_q6_empresa ${f.sql} ORDER BY empresa_nome`, f.valores),
       mes: await q(`SELECT * FROM res_q6_empresa_mes ${f.sql} ORDER BY empresa, mes`, f.valores),
     };
   }));
 
   // Pergunta 7: top 10 aeroportos por companhia + comparação entre companhias
-  app.get("/api/aeroportos", rota(async (req, { q, memoria }) => {
-    const f = filtroEmpresa(lerEmpresa(req));
-    return {
-      top10: await q(`SELECT * FROM res_q7_top10_aeroportos ${f.sql} ORDER BY empresa, posicao`, f.valores),
-      comparacao: await q(`SELECT * FROM res_q7_mapa_calor ${filtroEmpresa(null).sql} ORDER BY origem, empresa`, EMPRESAS),
-    };
+  // Pergunta 3 (onde): MESMA régua da aba 1, por companhia × aeroporto de origem,
+  // somada voo a voo na memória: voos, atrasos > 2 h, cancelados, passageiros afetados e custo.
+  // Sempre as três companhias (a página filtra/compara); custo no nível escolhido.
+  app.get("/api/aeroportos", rota(async (req, { memoria }) => {
+    if (!memoria.pronto()) return { carregando: true, lista: [] };
+    const custo = `cia${lerNivel(req) === "realista" ? "_real" : ""}_total_provavel`;
+    const lista = memoria.agrupar(null, "origem", ["voos", "atrasado_2h", "cancelado", "pax_alimentacao", custo])
+      .map((g) => ({ empresa: g.empresa, origem: g.valor, voos: g.voos, atrasados_2h: g.atrasado_2h, cancelados: g.cancelado,
+        pax_afetados: Math.round(g.pax_alimentacao), custo_provavel: Math.round(g[custo]) }));
+    return { lista };
   }));
 
   // Pergunta 2: em que dia da semana e hora (local) os passageiros são afetados

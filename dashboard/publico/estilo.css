@@ -322,3 +322,10 @@ tr:hover td { background: var(--creme-claro); }
 .voltar-portfolio { display: inline-block; align-self: flex-start; margin: -4px 0 6px; padding: 4px 10px; border: 1px solid var(--linha); border-radius: 999px; font-size: .78rem; font-weight: 700; color: var(--marinho); text-decoration: none; background: #fff; }
 .voltar-portfolio:hover { border-color: var(--teal); color: var(--teal); }
 .voltar-portfolio[hidden] { display: none; }
+
+/* Fio da história: linha que retoma o número da aba anterior e lança a pergunta desta */
+.ponte { margin: 2px 0 0; font-size: .84rem; color: #5A6B80; }
+.ponte:empty { display: none; }
+.ponte b { color: var(--marinho); }
+.ponte .agora { color: var(--teal); font-weight: 700; }
+.rodape .nav#proximo { max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
