@@ -122,7 +122,7 @@ Os dados brutos da ANAC não estão aqui porque ocupam vários GB; eles são pú
    .venv\Scripts\activate
    python -m pip install pandas numpy mysql-connector-python openpyxl
    ```
-2. **Instale o MySQL** seguindo [`scripts/instalar_mysql.md`](scripts/instalar_mysql.md). Os scripts usam o usuário `root` com a senha `root` (troque no topo de `carregar_mysql.py` e `analisar_dados.py` se a sua for outra).
+2. **Instale o MySQL** seguindo [`scripts/instalar_mysql.md`](scripts/instalar_mysql.md). Os scripts não guardam senha: antes de rodá-los, informe a sua senha do MySQL no mesmo Prompt de Comando com `set MYSQL_SENHA=sua_senha` (o usuário padrão é `root`; para outro, use `set MYSQL_USUARIO=nome`).
 3. **Coloque os dados da ANAC** em `scripts/dados/brutos/` (os scripts procuram a pasta `dados` ao lado deles) (estrutura descrita em [`docs/resumo_projeto.md`](docs/resumo_projeto.md)).
 4. **Rode os três scripts, nesta ordem:**
    ```

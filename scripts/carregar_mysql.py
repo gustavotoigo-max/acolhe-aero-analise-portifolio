@@ -70,8 +70,15 @@ import pandas as pd
 # PARÂMETROS
 # ==============================================================================
 
-# --- Conexão (troque aqui se mudar a senha) -------------------------------------
-MYSQL = dict(host="localhost", port=3306, user="root", password="root")
+# --- Conexão com o MySQL -------------------------------------------------------
+# A senha NÃO fica escrita aqui. Antes de rodar, informe a SUA senha do MySQL
+# numa variável de ambiente (no Prompt de Comando do Windows):
+#     set MYSQL_SENHA=sua_senha
+# Também dá para trocar o usuário com MYSQL_USUARIO (padrão: root).
+import os
+MYSQL = dict(host="localhost", port=3306,
+             user=os.environ.get("MYSQL_USUARIO", "root"),
+             password=os.environ.get("MYSQL_SENHA", ""))
 BANCO = "anac_projeto"
 LOTE = 5000          # quantas linhas são enviadas ao MySQL de cada vez
 
