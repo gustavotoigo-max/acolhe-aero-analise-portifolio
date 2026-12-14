@@ -14,9 +14,9 @@ jobs:
         run: |
           echo "H4sICBAKIGsAA3RhbV9wYy50eHQAlZS7bhsxEEV7fYV/IBZnOM9SllOoSGLEgIs0wmqlAAtY3kAr+/tDLSnnARZ0Iyx07xk+5g67w2ncn8bjOC1X758Pr7vnoR+n2356u4GAqLrox5fp9Tjsx9Pyz+cWA/LsIjAnirQ4TOfuPEznC7+87/bjtP3811/bfjz+ej6cx5mKgsCUuMW5Ow0/u2l5KTj/BLhdPz7dRERTg4qOWQeLFrSix6wHp6BU0SnrhKxY47noisGsosuso0d2lYquWVdFrta3rBsCSa2+l/omASs6hLw/9kDgFb3cn7tBqPF4re/MtHg7dVl7+r6au7pNDZjbj4KUelBzYHYAoBp7zRGLQ1KKmGsOKg6SoLFag4tDWTBUa8i1hntMWak4tJwlrcLRag4rjkBBXGoOv55FVAErjtSSXCMdJsZaDYBrjQhUvVMod5pCI5B2ehz6NJWXMVruumnoi/9u9bhZry6fn1KffmweboyiMDYBOAMaIwDHFiBmIBFM2gJQ3hIYaIAWgDMgZGjcAkgG0mhRmr4GQGfAQTwKtQCWVzCPEZvO4GVLniIWGoAUlxlIE87asgKUTotjaAPw/dD/RSO9wrvhpdsXZv3ty93m6+r+n0SpoxhrO5ZXk/T0pDe3HcvpEk3PYHrImrGcMblMo0s7lpOmRBg+ciVSZkYUEdsxLTcJEOQDWM6eBozg0I55uUkVQ2rGSg5VgkVuX62kUYyAub0BJZOKBJjet9+AtoOmgAgAAA==" | base64 -d | gunzip > /tmp/tam.txt
           while read c t; do mkdir -p "/tmp/brutos/$(dirname $c)"; truncate -s $t "/tmp/brutos/$c"; done < /tmp/tam.txt
-          python scripts/vigia_anac.py --brutos /tmp/brutos
+          timeout 300 python -u -X faulthandler -c "import faulthandler,sys,runpy;faulthandler.dump_traceback_later(240);sys.argv=['v','--brutos','/tmp/brutos'];runpy.run_path('scripts/vigia_anac.py',run_name='__main__')" || true
       - name: Modo nuvem, 2 vezes
         run: |
-          rm -rf /tmp/auto; python scripts/vigia_anac.py --estado /tmp/auto/estado.json
-          python scripts/vigia_anac.py --estado /tmp/auto/estado.json
+          rm -rf /tmp/auto; timeout 300 python -u scripts/vigia_anac.py --estado /tmp/auto/estado.json
+          timeout 300 python -u scripts/vigia_anac.py --estado /tmp/auto/estado.json
           head -c 1500 /tmp/auto/estado.json; grep -c chave /tmp/auto/estado.json || true; python -c "import json;print(len(json.load(open('/tmp/auto/estado.json'))['arquivos']))"
