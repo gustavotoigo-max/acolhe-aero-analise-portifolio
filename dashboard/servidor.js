@@ -230,11 +230,37 @@ function registrarRotas(app, pool) {
 
   // Perguntas 2 e 3: onde cada segmento de gasto se concentra e os alvos de melhoria
   //   ?dimensao = aeroporto | rota | mes | dia_semana | faixa_horaria
+  // Dimensão da aba 4 -> coluna dos voos na memória (explorar_memoria.js)
+  const DIM_MEMORIA = { aeroporto: "origem", rota: "rota", mes: "mes", dia_semana: "nome_dia_semana", faixa_horaria: "faixa_horaria" };
+
   app.get("/api/segmentos", rota(async (req) => {
-    const f = filtroEmpresa(lerEmpresa(req));
+    const empresa = lerEmpresa(req);
+    const f = filtroEmpresa(empresa);
     const dims = ["aeroporto", "rota", "mes", "dia_semana", "faixa_horaria"];
     const dimensao = dims.includes(req.query.dimensao) ? req.query.dimensao : "aeroporto";
     const valores = [...f.valores, dimensao];
+    // Obrigação legal: a tabela res_q2_segmento_onde só tem o custo realista,
+    // então somamos os voos na memória com as colunas de obrigação legal (cia_<gasto>_provavel)
+    if (lerNivel(req) === "obrigacao_legal") {
+      if (!memoria.pronto()) return { dimensao, carregando: true, onde: [], onde_empresa: [] };
+      const colunas = SEGMENTOS.flatMap((sg) => [`pax_${sg}`, `cia_${sg}_provavel`]);
+      const grupos = memoria.agrupar(empresa, DIM_MEMORIA[dimensao], colunas);
+      const ondeEmpresa = [];
+      for (const g of grupos)
+        for (const sg of SEGMENTOS)
+          if (g[`pax_${sg}`] > 0)
+            ondeEmpresa.push({ empresa: g.empresa, segmento: sg, valor: g.valor,
+              passageiros: Math.round(g[`pax_${sg}`]), custo_provavel: Math.round(g[`cia_${sg}_provavel`]) });
+      const somado = new Map();                  // soma das cias: segmento + valor
+      for (const l of ondeEmpresa) {
+        const k = l.segmento + "|" + l.valor;
+        const a = somado.get(k) || { segmento: l.segmento, valor: l.valor, passageiros: 0, custo_provavel: 0 };
+        a.passageiros += l.passageiros; a.custo_provavel += l.custo_provavel;
+        somado.set(k, a);
+      }
+      const onde = [...somado.values()].sort((a, b) => a.segmento.localeCompare(b.segmento) || b.custo_provavel - a.custo_provavel);
+      return { dimensao, nivel: "obrigacao_legal", onde, onde_empresa: ondeEmpresa };
+    }
     const onde = await q(
       `SELECT segmento, valor, SUM(passageiros) AS passageiros, SUM(custo_provavel) AS custo_provavel
          FROM res_q2_segmento_onde ${f.sql} AND dimensao = ?
@@ -251,11 +277,31 @@ function registrarRotas(app, pool) {
 
   // Pergunta 4: economia com a Acolhe, por segmento e nos aeroportos-alvo
   app.get("/api/economia", rota(async (req) => {
-    const f = filtroEmpresa(lerEmpresa(req));
-    return {
+    const empresa = lerEmpresa(req);
+    const f = filtroEmpresa(empresa);
+    const resultado = {
       empresa: await q(`SELECT * FROM res_q4_economia_empresa ${f.sql} ORDER BY empresa, nivel, segmento`, f.valores),
-      alvos: await q(`SELECT * FROM res_q4_economia_alvos ${f.sql} ORDER BY economia_acolhe_provavel DESC LIMIT 15`, f.valores),
     };
+    if (lerNivel(req) !== "obrigacao_legal") {
+      resultado.alvos = await q(`SELECT * FROM res_q4_economia_alvos ${f.sql} ORDER BY economia_acolhe_provavel DESC LIMIT 15`, f.valores);
+      return resultado;
+    }
+    // Obrigação legal: mesmos aeroportos-alvo (escolhidos por passageiros afetados),
+    // mas o custo vem das colunas de obrigação legal somadas na memória
+    if (!memoria.pronto()) return { ...resultado, alvos: [], carregando: true };
+    const alvos = await q(`SELECT * FROM res_q4_economia_alvos ${f.sql}`, f.valores);
+    const colunas = SEGMENTOS.flatMap((sg) => [`cia_${sg}_provavel`, `acolhe_${sg}_provavel`]);
+    const porAero = new Map(memoria.agrupar(empresa, "origem", colunas).map((g) => [g.empresa + "|" + g.valor, g]));
+    resultado.alvos = alvos.map((a) => {
+      const g = porAero.get(a.empresa + "|" + a.aeroporto) || {};
+      const cia = g[`cia_${a.segmento}_provavel`] || 0, acolhe = g[`acolhe_${a.segmento}_provavel`] || 0;
+      const custoMedio = a.pax_afetados ? cia / a.pax_afetados : 0;
+      return { ...a, custo_cia_provavel: Math.round(cia), custo_acolhe_provavel: Math.round(acolhe),
+        economia_acolhe_provavel: Math.round(cia - acolhe),
+        economia_operacional_provavel: a.pax_em_excesso == null ? null : Math.round(a.pax_em_excesso * custoMedio) };
+    }).sort((x, y) => y.economia_acolhe_provavel - x.economia_acolhe_provavel).slice(0, 15);
+    resultado.nivel = "obrigacao_legal";
+    return resultado;
   }));
 
   // Pergunta 5: reclamações no Consumidor.gov × passageiros afetados

@@ -431,7 +431,9 @@ async function desenharHorarios() {
 }
 
 async function desenharSegmentos() {
-  const r = await buscar("/api/segmentos", { empresa: estado.empresa, dimensao: estado.dimensao });
+  const r = await buscar("/api/segmentos", { empresa: estado.empresa, dimensao: estado.dimensao, nivel: estado.nivel });
+  if (r.carregando) { setTimeout(() => seguro(desenharSegmentos), 3000); return; }   // voos ainda carregando no servidor
+  document.getElementById("tit-seg").textContent = `Onde cada tipo de gasto se concentra (custo provável, ${estado.nivel === "realista" ? "realista" : "obrigação legal"}, top 6)`;
   const nomeValor = (v) => (estado.dimensao === "mes" ? MESES[Number(v) - 1]
     : estado.dimensao === "aeroporto" ? rotuloAero2(v)
     : estado.dimensao === "rota" ? rotuloRota2(v) : v);
@@ -510,7 +512,9 @@ function desenharEconomiaSegmentos(r) {
 }
 
 async function desenharAlvos() {
-  const r = await buscar("/api/economia", { empresa: estado.empresa });
+  const r = await buscar("/api/economia", { empresa: estado.empresa, nivel: estado.nivel });
+  if (r.carregando) { setTimeout(() => seguro(desenharAlvos), 3000); return; }   // voos ainda carregando no servidor
+  document.getElementById("tit-alvos").textContent = `Onde agir primeiro: maiores economias por aeroporto (${estado.nivel === "realista" ? "realista" : "obrigação legal"})`;
   document.getElementById("tab-alvos").innerHTML = tabela([
     { t: "Cia", k: (l) => `<i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${COR_EMPRESA[l.empresa]}"></i> ${NOME_EMPRESA[l.empresa]}`, html: true },
     { t: "Aeroporto", k: (l) => rotuloAero(l.aeroporto) },
@@ -779,7 +783,8 @@ async function iniciar() {
     if (b) escolherEmpresa(b.dataset.v);
   });
   document.getElementById("x-empresa").addEventListener("change", (e) => escolherEmpresa(e.target.value));
-  ligarSegmentado("f-nivel", "nivel", () => Promise.all([seguro(desenharResumo), seguro(desenharExplorar)]));
+  // Realista × Obrigação legal: redesenha tudo que mostra custo (abas 1, 4, 6 e Explorar)
+  ligarSegmentado("f-nivel", "nivel", () => Promise.all([desenharResumo, desenharSegmentos, desenharAlvos, desenharExplorar].map(seguro)));
   ligarSegmentado("f-dimensao", "dimensao", () => seguro(desenharSegmentos));
   // Limpar filtros do Explorar: volta cada menu ao padrão e redesenha
   document.getElementById("x-limpar").addEventListener("click", () => {

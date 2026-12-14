@@ -48,7 +48,7 @@ const EMPRESAS = ["AZU", "GLO", "TAM"];
 const PASTA_CACHE = path.join(__dirname, "cache");
 const ARQ_DADOS = path.join(PASTA_CACHE, "explorar.bin");     // números (todas as colunas, uma após a outra)
 const ARQ_INFO = path.join(PASTA_CACHE, "explorar.json");     // assinatura, nº de voos, nomes, ordem das colunas
-const VERSAO_CACHE = 1;                                       // subir se mudar o formato do arquivo
+const VERSAO_CACHE = 2;                                       // subir se mudar o formato do arquivo
 const CENARIOS = ["piso", "provavel", "teto"];
 const NIVEIS = { realista: "_real", obrigacao_legal: "" };   // nível -> pedaço do nome da coluna
 
@@ -56,6 +56,14 @@ const NIVEIS = { realista: "_real", obrigacao_legal: "" };   // nível -> pedaç
 const COLUNAS_CUSTO = [];
 for (const pre of Object.values(NIVEIS))
   for (const c of CENARIOS) COLUNAS_CUSTO.push(`cia${pre}_total_${c}`, `acolhe${pre}_total_${c}`);
+
+// Custo por tipo de gasto (cenário provável), nos 2 níveis: usado nas abas 4 e 6
+// quando o filtro "Custo" está em "Obrigação legal" (as tabelas res_* só têm o realista)
+const SEGMENTOS = ["alimentacao", "hospedagem", "realocacao"];
+const COLUNAS_SEGMENTO = [];
+for (const pre of Object.values(NIVEIS))
+  for (const q of ["cia", "acolhe"])
+    for (const sg of SEGMENTOS) COLUNAS_SEGMENTO.push(`${q}${pre}_${sg}_provavel`);
 
 // Colunas de texto viram números (índice numa lista de nomes) para ocupar pouco
 const DIMENSOES = ["empresa", "origem", "destino", "rota", "faixa_horaria", "nome_dia_semana"];
@@ -154,14 +162,14 @@ async function carregar(pool) {
   };
   const cols = {};
   for (const k of ["mes", ...DIMENSOES, "cancelado", "atrasado_15", "atrasado_2h",
-    "pax_alimentacao", "pax_hospedagem", "pax_realocacao", ...COLUNAS_CUSTO]) cols[k] = novaColuna();
+    "pax_alimentacao", "pax_hospedagem", "pax_realocacao", ...COLUNAS_CUSTO, ...COLUNAS_SEGMENTO]) cols[k] = novaColuna();
 
   const sql = `
     SELECT mes, empresa, origem, destino, rota, faixa_horaria, nome_dia_semana, cancelado,
            (cancelado = 0 AND atraso_min > 15)  AS atrasado_15,
            (faixa IN ('2h_a_4h', 'acima_4h'))   AS atrasado_2h,
            pax_alimentacao_unico AS pax_alimentacao, pax_hospedagem_unico AS pax_hospedagem,
-           pax_realocacao_unico  AS pax_realocacao, ${COLUNAS_CUSTO.join(", ")}
+           pax_realocacao_unico  AS pax_realocacao, ${[...COLUNAS_CUSTO, ...COLUNAS_SEGMENTO].join(", ")}
       FROM vw_analise_voo
      WHERE empresa IN ('AZU', 'GLO', 'TAM')`;
 
@@ -179,7 +187,7 @@ async function carregar(pool) {
       for await (const l of fluxo) {
         empurrar(cols.mes, l.mes);
         for (const d of DIMENSOES) empurrar(cols[d], codigo(d, l[d]));
-        for (const k of ["cancelado", "atrasado_15", "atrasado_2h", "pax_alimentacao", "pax_hospedagem", "pax_realocacao", ...COLUNAS_CUSTO])
+        for (const k of ["cancelado", "atrasado_15", "atrasado_2h", "pax_alimentacao", "pax_hospedagem", "pax_realocacao", ...COLUNAS_CUSTO, ...COLUNAS_SEGMENTO])
           empurrar(cols[k], Number(l[k]) || 0);
         situacao.voos = cols.mes.n;
         if (situacao.voos % 100000 === 0) console.log(`  Explorar voos: ${situacao.voos.toLocaleString("pt-BR")} voos lidos...`);
@@ -267,4 +275,31 @@ function consultar(f) {
   return { total: arred(total), grupos: lista, grupos_empresa: gruposEmpresa };
 }
 
-module.exports = { carregar, pronto, consultar, situacao, EMPRESAS };
+/**
+ * Soma colunas por companhia + uma dimensão (usado nas abas 4 e 6, nível obrigação legal).
+ *   empresa : "AZU" | "GLO" | "TAM" | null (= as três)
+ *   dim     : "origem" | "rota" | "mes" | "nome_dia_semana" | "faixa_horaria"
+ *   colunas : nomes das colunas a somar (ex.: "cia_alimentacao_provavel")
+ * Devolve lista de { empresa, valor, <coluna>: soma, ... }.
+ */
+function agrupar(empresa, dim, colunas) {
+  const { n, cols, nomes } = dados;
+  const fEmp = empresa == null ? -1 : nomes.empresa.indice.has(empresa) ? nomes.empresa.indice.get(empresa) : -2;
+  const colDim = cols[dim], emp = cols.empresa;
+  const somas = new Map();
+  for (let i = 0; i < n; i++) {
+    if (fEmp !== -1 && emp[i] !== fEmp) continue;
+    const k = emp[i] * 1e6 + colDim[i];
+    let a = somas.get(k);
+    if (!a) { a = new Float64Array(colunas.length); somas.set(k, a); }
+    for (let j = 0; j < colunas.length; j++) a[j] += cols[colunas[j]][i];
+  }
+  return [...somas.entries()].map(([k, a]) => {
+    const e = Math.floor(k / 1e6), v = k % 1e6;
+    const linha = { empresa: nomes.empresa.lista[e], valor: dim === "mes" ? String(v) : String(nomes[dim].lista[v]) };
+    colunas.forEach((c, j) => { linha[c] = a[j]; });
+    return linha;
+  });
+}
+
+module.exports = { carregar, pronto, consultar, agrupar, situacao, EMPRESAS };
