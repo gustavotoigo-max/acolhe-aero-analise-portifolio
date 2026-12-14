@@ -21,7 +21,8 @@
    pages/dados/manifesto.json                        data em que foi gerado
 
  COMO RODAR
-   node gerar_estaticos.js        (não precisa do servidor ligado; não pede nada)
+   node gerar_estaticos.js              (não precisa do servidor ligado; não pede nada)
+   node gerar_estaticos.js --publicar   idem + envia pages/ para dashboard/pages/ no GitHub
    Termina com código 0 se deu certo e 1 se deu erro.
    Chamado todo dia pelo F:\dados\atualizar_dados.py depois de atualizar o banco.
 
@@ -131,8 +132,58 @@ async function main() {
   console.log(`✔ Pronto em ${((Date.now() - inicio) / 1000).toFixed(0)} s: ${PASTA_SAIDA}`);
 }
 
+// ------------------------------------------------------------------------------
+// PUBLICAR (opcional):  node gerar_estaticos.js --publicar
+// Envia a pasta pages/ para dashboard/pages/ no repositório, num commit só,
+// pela API do GitHub (não precisa ter o git instalado). Usa o GITHUB_TOKEN do
+// config.env (o mesmo do abrir_tunel.js). O push dispara o workflow do Pages.
+//
+//   pages/*  ──blobs──► árvore nova (base = main atual) ──► commit ──► main
+// ------------------------------------------------------------------------------
+const REPO = process.env.GITHUB_REPO || "gustavotoigo-max/acolhe-aero-analise-portifolio";
+const DESTINO_REPO = "dashboard/pages";
+
+function listarArquivos(pasta, base = pasta) {
+  return fs.readdirSync(pasta).flatMap((nome) => {
+    const caminho = path.join(pasta, nome);
+    return fs.statSync(caminho).isDirectory() ? listarArquivos(caminho, base) : [path.relative(base, caminho).split(path.sep).join("/")];
+  });
+}
+
+async function publicar() {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) throw new Error("falta GITHUB_TOKEN no config.env (abra o 3_abrir_tunel.bat uma vez para guardar o token)");
+  const api = async (metodo, rota, corpo) => {
+    const resp = await fetch(`https://api.github.com/repos/${REPO}${rota}`, {
+      method: metodo,
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "acolhe-aero-dashboard" },
+      body: corpo ? JSON.stringify(corpo) : undefined,
+    });
+    if (!resp.ok) throw new Error(`GitHub ${metodo} ${rota}: ${resp.status} ${(await resp.text()).slice(0, 150)}`);
+    return resp.json();
+  };
+  const ref = await api("GET", "/git/ref/heads/main");
+  const commitAtual = await api("GET", `/git/commits/${ref.object.sha}`);
+  const arquivos = listarArquivos(PASTA_SAIDA);
+  const arvore = [];
+  for (const rel of arquivos) {                     // um "blob" por arquivo
+    const blob = await api("POST", "/git/blobs", {
+      content: fs.readFileSync(path.join(PASTA_SAIDA, rel)).toString("base64"), encoding: "base64" });
+    arvore.push({ path: `${DESTINO_REPO}/${rel}`, mode: "100644", type: "blob", sha: blob.sha });
+  }
+  const nova = await api("POST", "/git/trees", { base_tree: commitAtual.tree.sha, tree: arvore });
+  if (nova.sha === commitAtual.tree.sha) { console.log("      nada mudou: sem commit"); return; }
+  const commit = await api("POST", "/git/commits", {
+    message: `Dashboard: dados estáticos de ${new Date().toLocaleDateString("pt-BR")}`, tree: nova.sha, parents: [ref.object.sha] });
+  await api("PATCH", "/git/refs/heads/main", { sha: commit.sha });
+  console.log(`      ✔ ${arquivos.length} arquivos enviados para ${REPO}/${DESTINO_REPO} (o Pages atualiza em ~1-2 min)`);
+}
+
 if (require.main === module) {
-  main().then(() => process.exit(0)).catch((erro) => {
+  const comPublicar = process.argv.includes("--publicar");
+  main().then(async () => {
+    if (comPublicar) { console.log("[5/5] Publicando no GitHub..."); await publicar(); }
+  }).then(() => process.exit(0)).catch((erro) => {
     console.error("✘ Falhou:", erro.message);
     process.exit(1);
   });

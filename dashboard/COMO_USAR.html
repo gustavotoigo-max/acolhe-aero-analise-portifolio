@@ -220,6 +220,7 @@
     <tr><td><code>servidor.js</code></td><td>a API: cada rota /api/... faz um SELECT</td></tr>
     <tr><td><code>banco.js</code></td><td>conexão com o MySQL + cache de 10 min</td></tr>
     <tr><td><code>gerar_estaticos.js</code></td><td>monta a pasta <code>pages/</code> (o site do GitHub Pages): copia a página e grava cada resposta da API em <code>pages/dados/*.json</code>. Roda sozinho todo dia depois da atualização dos dados (<code>node gerar_estaticos.js</code>).</td></tr>
+    <tr><td><code>4_publicar_pages.bat</code></td><td>gera a cópia estática e envia para o GitHub (<code>gerar_estaticos.js --publicar</code>). O site do Pages atualiza em 1-2 min.</td></tr>
     <tr><td><code>abrir_tunel.js</code></td><td>chamado pelo <code>3_abrir_tunel.bat</code>: abre o túnel e grava o link novo no <code>config_api.json</code> do GitHub, para a página do Pages buscar os dados ao vivo. Na 1ª vez pede um token do GitHub e guarda no <code>config.env</code>.</td></tr>
     <tr><td><code>explorar_memoria.js</code></td><td>ao ligar, lê os voos para a memória: na 1ª vez do MySQL (~1-2 min, a aba mostra a %) e guarda uma cópia em <code>cache/</code>; nas próximas, lê a cópia em segundos. Rodou o analisar_dados.py? Reinicie o servidor: ele percebe e lê o MySQL de novo.</td></tr>
     <tr><td><code>criar_usuario_leitura.js</code></td><td>cria o usuário <code>dashboard_leitura</code> (só SELECT)</td></tr>
