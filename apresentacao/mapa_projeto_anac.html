@@ -82,6 +82,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .box.d{background:var(--pale)}
 .box.f{background:var(--sky);color:#fff}.box.f .m{color:#fff;opacity:.8}
 .lin{display:grid;grid-template-columns:repeat(5,480px);column-gap:310px;align-items:stretch}
+.pipe{display:grid;grid-template-columns:repeat(6,430px);column-gap:218px;align-items:stretch}
 .col{display:flex;flex-direction:column;justify-content:space-around;gap:34px}
 .hd{font:800 34px Nunito;color:var(--mute);margin-bottom:14px}
 .n.base{background:var(--sky);color:#fff;border-color:var(--sky)}.n.base .m{color:#fff;opacity:.85}.n.base code{background:rgba(255,255,255,.18);color:#fff}
@@ -188,29 +189,14 @@ ${nd('p3_niveis','est',`<h3>Custo em dois níveis</h3><div style="display:grid;g
 ${nd('p3_tabs','',`<h3>O que o script grava no banco</h3>${tbl(["Tabela","Responde"],[["<code>res_q1_total_empresa</code>","P1 quanto gasta"],["<code>res_q6_empresa</code>, <code>_mes</code>","P2 quem atrasa"],["<code>res_q7_top10_aeroportos</code>, <code>res_q7_mapa_calor</code>","P3 onde atrasa"],["<code>res_q2_mapa_calor</code>, <code>res_q2_segmento_onde</code>","P4 quando e onde, por gasto"],["<code>res_q5_reclamacoes_mes</code>, <code>res_q5_correlacao</code>","P5 o passageiro sente"],["<code>res_q3_alvos</code>","P6 onde melhorar"],["<code>res_q4_economia_*</code>","P7 quanto economiza"],["<code>premissa</code>, <code>res_conferencia_anac</code>","premissas e conferência"],["<code>analise_voo</code> + view <code>vw_analise_voo</code>","1 linha por voo, para o Explorar"]])}<p class="m">Mesmas tabelas saem em CSV e no Excel respostas_passo3.xlsx.</p>`)}
 ${nd('p3_conf','',`<h3>Os números batem com a ANAC</h3><p>Pontualidade (chegada até 30 min) e regularidade (realizados ÷ previstos) calculadas aqui ficaram a menos de <b>0,26 ponto</b> das divulgadas pela ANAC. O critério da cliente era ±2 pontos.</p><h3 style="font-size:24px;margin-top:16px">Achados principais</h3><ul><li>Latam atrasa mais (17,1% acima de 15 min), Azul tem mais atrasos longos (1,22% acima de 2h).</li><li>Guarulhos é o ponto mais crítico: 27,8% da Latam e 20,4% da Gol.</li><li>Hotel pesa à noite e de madrugada; alimentação e realocação, à tarde. Dezembro foi o pior mês.</li><li>Reclamações acompanham os afetados (correlação 0,81 a 0,89).</li><li>Alvos: Latam em Guarulhos (R$ 17 mi/ano), Azul em Campinas (R$ 12 mi), Latam em Congonhas (R$ 10 mi).</li></ul>`)}
 </div>`},
-"z-p4":{t:"Passo 4 · Dashboard",s:"Um servidor Node.js no seu PC lê o MySQL e entrega o dashboard ao navegador. O banco nunca fica exposto. Concluído em 14/12.",html:`<div class="g" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
-${nd('d_con','',`<h3>Como o dashboard chega ao banco</h3>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) 3.5em minmax(0,1fr) 3.5em minmax(0,1fr);align-items:center;gap:0;margin:10px 0">
-<div class="box" style="padding:12px"><b style="font:800 24px Nunito">Navegador</b><br>Chrome, Edge...<br><span class="m">só vê HTML, gráficos e JSON</span></div>
-<div class="arr" style="text-align:center;font-size:30px;color:var(--teal)">⇄</div>
-<div class="box f" style="padding:12px"><b style="font:800 24px Nunito">servidor.js (Node)</b><br>127.0.0.1:3000<br>entrega a página e responde /api/...</div>
-<div class="arr" style="text-align:center;font-size:30px;color:var(--teal)">⇄</div>
-<div class="box d" style="padding:12px"><b style="font:800 24px Nunito">MySQL anac_projeto</b><br>127.0.0.1:3306<br>tabelas res_* e vw_analise_voo</div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) 3.5em minmax(0,1fr) 3.5em minmax(0,1fr);gap:0;font-size:17px">
-<div class="m">1. a página pede um dado, ex.: <code>/api/companhias?empresa=TAM</code></div><div></div>
-<div class="m">2. <b>banco.js</b> faz o SELECT por um "pool" de 5 conexões abertas e guarda a resposta por <b>10 min</b></div><div></div>
-<div class="m">3. entra com o usuário <code>dashboard_leitura</code>, que <b>só pode ler</b></div>
-</div>
-<h3 style="font-size:24px;margin-top:20px">De fora do PC (opcional)</h3>
-<div class="lk"><span class="box">Professor ou cliente<br><span class="m">link trycloudflare.com</span></span><span class="arr">→</span><span class="box" style="border-color:var(--sun)">Túnel Cloudflare<br><span class="m">3_abrir_tunel.bat</span></span><span class="arr">→</span><span class="box f">servidor.js<br><span class="m">pede a senha</span></span><span class="arr" style="color:var(--org)">✕</span><span class="box d">MySQL<br><span class="m">nada de fora entra</span></span></div>
-<p class="m">O link muda a cada vez que o túnel abre e sai do ar quando a janela fecha. O dashboard só funciona com o PC ligado.</p>`)}
+"z-p4":{t:"Passo 4 · Dashboard",s:"Um servidor Node.js no seu PC lê o MySQL e entrega o dashboard. O caminho completo dos dados está na área Pipeline, logo abaixo. Concluído em 14/12.",html:`<div class="g" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
 ${nd('d_seg','',`<h3>Por que é seguro</h3><ul><li>O servidor escuta só em <b>127.0.0.1</b>: nenhuma outra máquina da rede acessa direto.</li><li>A porta do MySQL (3306) continua fechada para a internet.</li><li>O usuário <code>dashboard_leitura</code> só tem <b>SELECT</b> e <b>SHOW VIEW</b>: não apaga nem altera nada.</li><li>Senha do banco fica no <code>config.env</code>, que não vai para o GitHub.</li><li>Nada que vem da URL é colado no SQL: ou está numa lista fixa (AZU, GLO, TAM), ou vai como parâmetro "?".</li></ul>`)}
 ${nd('d_rotas','',`<h3>Cada aba lê uma rota, cada rota lê suas tabelas</h3>${tbl(["Aba","Rota da API","Tabelas"],[["1 O problema","<code>/api/resumo</code>","res_q1, res_q4, res_q6"],["2 Quem atrasa","<code>/api/companhias</code>","res_q6_empresa, _mes"],["3 Onde","<code>/api/aeroportos</code>","res_q7_*"],["4 Quando","<code>/api/horarios</code>, <code>/api/segmentos</code>","res_q2_*, res_q3_alvos"],["5 O passageiro sente","<code>/api/reclamacoes</code>","res_q5_*"],["6 A solução","<code>/api/economia</code>","res_q4_*"],["Explorar voos","<code>/api/explorar</code>","vw_analise_voo"],["Premissas","<code>/api/premissas</code>","premissa, res_conferencia_anac"]])}<p class="m">Os filtros do topo (companhia, Comparar, Realista × Obrigação legal) viram parâmetros da rota.</p>`)}
 ${nd('d_rapido','est',`<h3>Explorar voos: rápido sem pesar no banco</h3><p>Cada clique no Explorar soma <b>771 mil voos</b>. Direto no MySQL, levaria segundos.</p><div class="lk"><span class="box d">vw_analise_voo<br><span class="m">771 mil voos</span></span><span class="arr">→</span><span class="box f">memória do Node<br><span class="m">~60 MB, lida 1 vez ao ligar</span></span><span class="arr">→</span><span class="box">cada clique<br><span class="m">milissegundos</span></span></div><div class="lk"><span class="box f">memória</span><span class="arr">→</span><span class="box" style="border-color:var(--sun)">cache/explorar.bin<br><span class="m">na próxima vez liga em 1-2 s</span></span></div><p class="m">Rodou o analisar_dados.py de novo? O servidor percebe que as tabelas mudaram e lê o banco outra vez.</p>`)}
 ${nd('d_ligar','',`<h3>Como ligar (3 cliques)</h3><ol><li><b>1_preparar.bat</b>: só na 1ª vez. Baixa as bibliotecas e cria o usuário só de leitura.</li><li><b>2_iniciar_dashboard.bat</b>: liga o servidor e abre http://localhost:3000.</li><li><b>3_abrir_tunel.bat</b>: opcional, gera o link para quem está fora.</li></ol><p class="m">Express 5, mysql2 e Chart.js servidos do próprio PC (sem depender de CDN).</p>`)}
 ${nd('d_abas','',`<h3>A história em 6 capítulos</h3><ol><li>O problema (P1)</li><li>Quem atrasa (P2)</li><li>Onde (P3)</li><li>Quando (P4)</li><li>O passageiro sente (P5)</li><li>A solução (P6 e P7)</li></ol><p class="m">O título de cada aba é a conclusão calculada dos dados. Apoio: Explorar voos e Premissas. Setas ← → trocam de aba.</p>`)}
 </div>`},
+"z-pipe":{t:"Pipeline: do portal da ANAC ao site",s:"Como os dados andam sozinhos todo dia, da ANAC até o dashboard no GitHub Pages. Da esquerda para a direita; o texto em cada linha diz o que passa por ela. Clique numa caixa para acender só o caminho dela.",html:""},
 "z-lin":{t:"Linhagem: de onde vem cada tabela",s:"Da esquerda para a direita. Cada linha é um filtro ou uma junção, e o texto nela é a chave usada. Clique numa caixa para acender só o caminho dela.",html:""},
 "z-prox":{t:"Andamento e próximos passos",s:"Entrega em 15/12/2026",html:`<div class="g" style="grid-template-columns:repeat(5,minmax(0,1fr))">
 ${nd('feito','',`<h3>Feito até 09/12</h3><ul><li>Bases da ANAC baixadas</li><li>Briefing do cliente</li><li>Limpeza com regra de confiança</li><li>Banco anac_projeto carregado</li><li>Fusos horários e tarifas corrigidos (11/12)</li></ul>`)}
@@ -262,7 +248,41 @@ const L=[
 ["u_dash","uso","Dashboard Node.js",`<p class="m">passo 4 · 14/12</p>`],
 ["u_p5","uso","Pergunta 5: satisfação",`<p class="m">passo 3 · 11/12</p>`]]}];
 Z["z-lin"].html=`<div class="lin">${L.map(c=>`<div class="hd">${c.hd}</div>`).join('')}${L.map(c=>`<div class="col">${c.ids.map(r=>nd(r[0],r[1],`<h3 style="font-size:28px">${r[2]}</h3>${r[3]}`)).join('')}</div>`).join('')}</div>`;
-const LIN=new Set(L.flatMap(c=>c.ids.map(r=>r[0])));
+/* ---------- pipeline ---------- */
+const PL=[
+{hd:"1 · Fonte",ids:[
+["p_anac","base","Portal de dados abertos da ANAC",`<p>VRA (voo a voo), microdados de passageiros, dados estatísticos, tarifas e Consumidor.gov</p><p class="m">a ANAC publica e revisa os arquivos de tempos em tempos</p>`]]},
+{hd:"2 · Vigiar (todo dia)",ids:[
+["p_vigia","","Vigia na nuvem · 13h",`<p><code>vigia_anac.py</code> no <b>GitHub Actions</b> pergunta à ANAC o tamanho e a data de cada arquivo</p><p class="m">mudou? grava automacao/estado_fontes.json e abre um aviso no GitHub</p>`],
+["p_agenda","","Tarefa do PC · 14h",`<p><code>atualizar_dados.py</code> pelo <b>Agendador do Windows</b></p><p class="m">faz a mesma pergunta; se nada mudou, para. Se mudou, guarda os arquivos antigos como rede de segurança e segue</p>`]]},
+{hd:"3 · Tratar (Python no PC)",ids:[
+["p_baixar","","baixar_bases_anac.py",`<p>baixa só os arquivos que mudaram</p><p class="m">para dados/brutos, que nunca são alterados</p>`],
+["p_limpar","","limpar_dados.py · passo 1",`<p>filtros, regra de confiança, fusos, colunas novas</p><p class="m">grava dados/tratados/*.csv</p>`],
+["p_carregar","","carregar_mysql.py · passo 2",`<p>recria o banco e carrega as tabelas</p>`],
+["p_analisar","","analisar_dados.py · passo 3",`<p>responde às 7 perguntas</p><p class="m">grava as tabelas res_* e a vw_analise_voo</p>`]]},
+{hd:"4 · Guardar (MySQL)",ids:[
+["p_mysql","tab","Banco anac_projeto",`<p>fato_voo + dimensões · tabelas res_* · vw_analise_voo</p><p class="m">porta 3306 fechada para a internet</p>`],
+["p_leitura","tab","Usuário dashboard_leitura",`<p>só pode <b>ler</b> (SELECT e SHOW VIEW)</p><p class="m">senha no config.env, que não vai para o GitHub</p>`]]},
+{hd:"5 · Servir (Node no PC)",ids:[
+["p_api","view","servidor.js · API",`<p>127.0.0.1:3000 · uma rota por aba</p><p class="m">guarda respostas por 10 min; Explorar fica na memória</p>`],
+["p_tunel","est","Túnel Cloudflare",`<p><code>abrir_tunel.js</code> cria um link https://…trycloudflare.com</p><p class="m">o link muda a cada abertura; o MySQL nunca é exposto</p>`],
+["p_estat","","gerar_estaticos.js --publicar",`<p>"fotografa" as respostas da API em ~70 arquivos JSON</p><p class="m">roda no fim da tarefa das 14h ou pelo 4_publicar_pages.bat</p>`]]},
+{hd:"6 · Publicar (GitHub)",ids:[
+["p_repo","tab","Repositório (main)",`<p>código + dashboard/pages (JSON) + config_api.json (endereço do túnel)</p>`],
+["p_pages","view","GitHub Pages",`<p>o robô <code>pages.yml</code> monta o site a cada atualização</p><p class="m">página inicial, dashboard, mapa do projeto e materiais</p>`],
+["p_visit","uso","Quem abre o site",`<p><b>PC ligado</b>: dados ao vivo pelo túnel</p><p><b>PC desligado</b>: os JSON da última publicação</p>`]]}];
+Z["z-pipe"].html=`<div class="pipe">${PL.map(c=>`<div class="hd">${c.hd}</div>`).join('')}${PL.map(c=>`<div class="col">${c.ids.map(r=>nd(r[0],r[1],`<h3 style="font-size:28px">${r[2]}</h3>${r[3]}`)).join('')}</div>`).join('')}</div>`;
+const PIPE=new Set(PL.flatMap(c=>c.ids.map(r=>r[0])));
+const EP=[
+["p_anac","p_vigia","tamanho e data|de cada arquivo"],["p_anac","p_agenda","mesma pergunta"],
+["p_agenda","p_baixar","mudou? baixa|só o que mudou"],["p_baixar","p_limpar","brutos"],["p_limpar","p_carregar","tratados/*.csv"],["p_carregar","p_analisar","banco recriado"],
+["p_carregar","p_mysql","tabelas"],["p_analisar","p_mysql","res_* e vw_analise_voo"],
+["p_mysql","p_leitura","permissão só de leitura"],["p_leitura","p_api","SELECT"],["p_leitura","p_estat","SELECT"],
+["p_api","p_tunel","porta 3000"],["p_tunel","p_repo","config_api.json|(endereço do túnel)"],["p_estat","p_repo","dashboard/pages|(1 commit)"],
+
+["p_repo","p_pages","a cada push"],["p_pages","p_visit","site"],["p_tunel","p_visit","ao vivo, PC ligado",1]];
+const LINO=new Set(L.flatMap(c=>c.ids.map(r=>r[0])));
+const LIN=new Set([...LINO,...PIPE]);
 const E=[
 ["VRA","t_rel","contagem por filtro"],["VRA","t_susp","SUSPEITO"],["VRA","t_vra","filtros + confiança|+ colunas novas"],
 ["BASICA","t_pax","soma por|empresa+voo+data+origem+destino"],["COMB","t_grp","só doméstico, com passageiro"],
@@ -274,11 +294,12 @@ const E=[
 ["fato_voo","vw_evento","base"],["dim_empresa","vw_evento","JOIN empresa"],["dim_aeroporto","vw_evento","JOIN origem e destino"],["dim_calendario","vw_evento","JOIN data"],["tarifa_rota_mes","vw_evento","LEFT JOIN rota+mês"],["premissa_custo","vw_evento","CROSS JOIN preços"],
 ["vw_evento","vw_resumo","soma por companhia"],["grupo_passageiros","vw_grupos","empresa+voo+data"],["fato_voo","vw_grupos","maior atraso do percurso"],["reclamacao","vw_rec","conta por empresa+mês"],
 ["vw_resumo","u_ret",""],["vw_grupos","u_resp",""],["vw_grupos","u_dash","Explorar"],["vw_rec","u_p5","÷ passageiros afetados"]];
-const TOUR=[["z-email","O pedido da cliente"],["email","E-mail da diretora"],["hub","Capa"],["z-cliente"],["acolhe","Acolhe Aero"],["res400","Resolução 400 no modelo"],["perg","As 7 perguntas"],["criterios","Critérios de aceite"],["fora","Fora do escopo"],["z-p1"],["funil","Funil de filtros"],["conf","Regra de confiança"],["cols","Colunas criadas"],["probs","Problemas nos dados"],["z-p2"],["glossario","O que é pax e dim"],["estrela","Modelo em estrela"],["paxlogic","Como o voo ganha passageiros"],["premissas","Premissas de custo"],["z-lin"],["VRA","VRA"],["t_vra","vra_2025_limpo"],["t_pax","pax_trecho_2025"],["t_med","pax_medio_rota_mes"],["fato_voo","fato_voo"],["vw_evento","vw_evento_completo"],["z-p3"],["p3_uma","Passageiro conta uma vez"],["p3_niveis","Custo em dois níveis"],["p3_tabs","Tabelas de resposta"],["p3_conf","Conferência e achados"],["z-p4"],["d_con","Como o dashboard chega ao banco"],["d_seg","Por que é seguro"],["d_rotas","Abas, rotas e tabelas"],["d_rapido","Explorar rápido"],["d_ligar","Como ligar"],["z-res"],["r_wf","2,4% dos voos"],["r_emp","Eventos por companhia"],["r_pax","Passageiros com direito"],["r_custo","Custo por companhia"],["z-prox"],["passo4","Passo 4"],["entrega","Entrega"]];
+E.push(...EP);
+const TOUR=[["z-email","O pedido da cliente"],["email","E-mail da diretora"],["hub","Capa"],["z-cliente"],["acolhe","Acolhe Aero"],["res400","Resolução 400 no modelo"],["perg","As 7 perguntas"],["criterios","Critérios de aceite"],["fora","Fora do escopo"],["z-p1"],["funil","Funil de filtros"],["conf","Regra de confiança"],["cols","Colunas criadas"],["probs","Problemas nos dados"],["z-p2"],["glossario","O que é pax e dim"],["estrela","Modelo em estrela"],["paxlogic","Como o voo ganha passageiros"],["premissas","Premissas de custo"],["z-lin"],["VRA","VRA"],["t_vra","vra_2025_limpo"],["t_pax","pax_trecho_2025"],["t_med","pax_medio_rota_mes"],["fato_voo","fato_voo"],["vw_evento","vw_evento_completo"],["z-p3"],["p3_uma","Passageiro conta uma vez"],["p3_niveis","Custo em dois níveis"],["p3_tabs","Tabelas de resposta"],["p3_conf","Conferência e achados"],["z-p4"],["d_seg","Por que é seguro"],["d_rotas","Abas, rotas e tabelas"],["d_rapido","Explorar rápido"],["d_ligar","Como ligar"],["z-pipe"],["p_anac","Fonte: ANAC"],["p_vigia","Vigia na nuvem"],["p_agenda","Tarefa do PC"],["p_analisar","Scripts Python"],["p_mysql","Banco MySQL"],["p_leitura","Usuário só leitura"],["p_api","API Node"],["p_tunel","Túnel"],["p_estat","JSON estáticos"],["p_pages","GitHub Pages"],["p_visit","Quem abre o site"],["z-res"],["r_wf","2,4% dos voos"],["r_emp","Eventos por companhia"],["r_pax","Passageiros com direito"],["r_custo","Custo por companhia"],["z-prox"],["passo4","Passo 4"],["entrega","Entrega"]];
 
 /* ---------- montar ---------- */
 const world=document.getElementById('world'),stage=document.getElementById('stage'),stepEl=document.getElementById('step');
-const ROWS=[["z-email","hub"],["z-cliente","z-res"],["z-p1","z-p2"],["z-lin"],["z-p3","z-p4"],["z-prox"]];
+const ROWS=[["z-email","hub"],["z-cliente","z-res"],["z-p1","z-p2"],["z-lin"],["z-p3","z-p4"],["z-pipe"],["z-prox"]];
 const FULL=3720,HALF=1840,GAP=40;
 world.innerHTML=Object.entries(Z).map(([id,z])=>`<section class="zn" data-id="${id}"><h2>${z.t}</h2><div class="zs">${z.s}</div>${z.html}</section>`).join('')+'<svg id="edges"></svg><svg id="labels"></svg>';
 const svg=document.getElementById('edges'),lsvg=document.getElementById('labels');
@@ -308,7 +329,7 @@ function clearSel(){world.querySelectorAll('.sel,.fade,.cur').forEach(el=>el.cla
 function select(id,fromTour){const el=world.querySelector(`[data-id="${id}"]`);if(!el)return;cur=id;clearSel();
  const zone=el.classList.contains('zn');el.classList.add(zone?'cur':'sel');
  let r={...R[id]},on=null;
- if(LIN.has(id)){on=chain(id);const keep=new Set([id]);on.forEach(i=>{keep.add(E[i][0]);keep.add(E[i][1])});LIN.forEach(m=>{if(!keep.has(m))world.querySelector(`[data-id="${m}"]`).classList.add('fade')});
+ if(LIN.has(id)){on=chain(id);const keep=new Set([id]);on.forEach(i=>{keep.add(E[i][0]);keep.add(E[i][1])});(PIPE.has(id)?PIPE:LINO).forEach(m=>{if(!keep.has(m))world.querySelector(`[data-id="${m}"]`).classList.add('fade')});
   [...(nIn[id]||[]).map(e=>e[0]),...(nOut[id]||[]).map(e=>e[1])].forEach(o=>{const m=R[o];const x2=Math.max(r.x+r.w,m.x+m.w),y2=Math.max(r.y+r.h,m.y+m.h);r.x=Math.min(r.x,m.x);r.y=Math.min(r.y,m.y);r.w=x2-r.x;r.h=y2-r.y})}
  drawEdges(on);
  if(!fromTour){tourI=TOUR.findIndex(t=>t[0]===id)}
