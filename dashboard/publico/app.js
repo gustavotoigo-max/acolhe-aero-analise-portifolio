@@ -285,7 +285,7 @@ async function desenharCompanhias() {
   const ano = r.ano;
   const barras = (id, chave) => grafico(id, {
     type: "bar",
-    data: { labels: ano.map((l) => l.empresa_nome), datasets: [{ data: ano.map((l) => l[chave]), ...estiloBarra(ano.map((l) => COR_EMPRESA[l.empresa])) }] },
+    data: { labels: ano.map((l) => l.empresa_nome), datasets: [{ data: ano.map((l) => l[chave]), ...estiloBarra(ano.map((l) => COR_EMPRESA[l.empresa] + (estado.empresa && estado.empresa !== l.empresa ? "40" : ""))) }] },
     options: {
       layout: { padding: { top: 18 } },
       scales: { y: { beginAtZero: true, grid: { color: "#EEF1F5" }, ticks: { callback: (v) => v + "%" } }, x: { grid: { display: false } } },
@@ -488,15 +488,18 @@ function desenharEconomiaSegmentos(r) {
     });
     return;
   }
-  document.getElementById("tit-q4").innerHTML = 'Custo por tipo de gasto, cenário provável <span class="selo-est">estimativa</span>';
+  // Com uma cia escolhida, a barra "sozinha" ganha a cor e o nome dela (igual ao Explorar)
+  const cia = estado.empresa ? NOME_EMPRESA[estado.empresa] : "Companhia";
+  const corCia = estado.empresa ? COR_EMPRESA[estado.empresa] : COR_CIA;
+  document.getElementById("tit-q4").innerHTML = `Custo ${estado.empresa ? "da " + cia : "das três companhias"} por tipo de gasto, cenário provável <span class="selo-est">estimativa</span>`;
   const s = ordem.map((k) => r.segmentos.find((x) => x.segmento === k) || {});
-  legenda("leg-q4", [["Companhia sozinha", COR_CIA], ["Com a Acolhe Aero", COR_ACOLHE]]);
+  legenda("leg-q4", [[`${cia} sozinha`, corCia], ["Com a Acolhe Aero", COR_ACOLHE]]);
   grafico("g-q4", {
     type: "bar",
     data: {
       labels: rot,
       datasets: [
-        { label: "Companhia sozinha", data: s.map((x) => x.cia_provavel), ...estiloBarra(COR_CIA) },
+        { label: `${cia} sozinha`, data: s.map((x) => x.cia_provavel), ...estiloBarra(corCia) },
         { label: "Com a Acolhe Aero", data: s.map((x) => x.acolhe_provavel), ...estiloBarra(COR_ACOLHE) },
       ],
     },
