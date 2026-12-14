@@ -1,6 +1,6 @@
 """
 ================================================================================
- limpar_dados.py  -  PASSO 1 do projeto final (ANAC 2025)
+ limpar_dados.py  -  PASSO 1 do projeto final (ANAC; ano 2025 ou o informado)
 ================================================================================
 
 O QUE ESTE SCRIPT FAZ
@@ -69,6 +69,8 @@ ARQUIVOS GERADOS EM dados/tratados/
 # ------------------------------------------------------------------------------
 import glob
 import io
+import os
+import sys
 import zipfile
 from pathlib import Path
 
@@ -78,6 +80,19 @@ import pandas as pd
 # ==============================================================================
 # PARÂMETROS  (mude aqui se quiser outro recorte; o resto do script se adapta)
 # ==============================================================================
+
+# --- Ano analisado ---------------------------------------------------------------
+# Padrão 2025. Outro ano:  python limpar_dados.py 2024   (ou variável ANAC_ANO).
+# Os arquivos de cada ano têm o ano no nome (vra_2024_limpo.csv, ...), então
+# rodar 2024 NÃO apaga nada de 2025. SUFIXO só existe nos 3 arquivos que, em 2025,
+# não tinham o ano no nome (pax_medio_rota_mes, tarifa_media_rota_mes,
+# relatorio_limpeza): em 2025 continuam iguais; nos outros anos ganham "_2024".
+ANO_PADRAO = 2025
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1].isdigit():
+    ANO = int(sys.argv[1])
+else:
+    ANO = int(os.environ.get("ANAC_ANO") or ANO_PADRAO)
+SUFIXO = "" if ANO == ANO_PADRAO else f"_{ANO}"
 
 # --- Recorte do VRA ------------------------------------------------------------
 EMPRESAS = ["AZU", "GLO", "TAM"]          # código ICAO: Azul, Gol, Latam
@@ -234,9 +249,9 @@ def ler_arquivos_vra():
     Depois troca os nomes longos das colunas por nomes curtos, na mesma ordem
     em que aparecem no arquivo.
     """
-    arquivos = sorted(glob.glob(str(BRUTOS / "vra" / "2025" / "*.csv")))
+    arquivos = sorted(glob.glob(str(BRUTOS / "vra" / str(ANO) / "*.csv")))
     if not arquivos:
-        raise SystemExit("Não achei os CSVs do VRA em dados/brutos/vra/2025")
+        raise SystemExit(f"Não achei os CSVs do VRA em dados/brutos/vra/{ANO}")
     partes = [pd.read_csv(a, sep=";", skiprows=1, dtype=str, encoding="utf-8-sig",
                           keep_default_na=False) for a in arquivos]
     v = pd.concat(partes, ignore_index=True)     # empilha os meses um embaixo do outro
@@ -253,7 +268,7 @@ def ler_arquivos_vra():
                  "chegada_real",      # Chegada Real
                  "situacao",          # Situação Voo (REALIZADO / CANCELADO)
                  "justificativa"]     # Código Justificativa
-    anotar("VRA 2025 - todas as linhas", len(v))
+    anotar(f"VRA {ANO} - todas as linhas", len(v))
     return v
 
 
@@ -405,7 +420,7 @@ def separar_suspeitos(v):
     suspeitos = v[v.motivo_suspeito != ""]
     v = v[v.motivo_suspeito == ""].copy()
     anotar("Sem erros de data/horário (voos válidos)", len(v))
-    salvar(suspeitos.drop(columns=["justificativa"]), "vra_2025_suspeitos.csv")
+    salvar(suspeitos.drop(columns=["justificativa"]), f"vra_{ANO}_suspeitos.csv")
     return v
 
 
@@ -418,9 +433,9 @@ def ler_uf_aeroportos():
     Se o arquivo não existir, devolve um dicionário vazio (todos ficam no
     horário de Brasília, como era antes).
     """
-    arq = TRATADOS / "estatisticos_2025_domestico_regular.csv"
+    arq = TRATADOS / f"estatisticos_{ANO}_domestico_regular.csv"
     if not arq.exists():
-        print("  (sem estatisticos_2025_domestico_regular.csv: todos os voos ficam no horário de Brasília)")
+        print(f"  (sem estatisticos_{ANO}_domestico_regular.csv: todos os voos ficam no horário de Brasília)")
         return {}
     e = pd.read_csv(arq, sep=";", dtype=str, encoding="utf-8-sig", keep_default_na=False,
                     usecols=["AEROPORTO_DE_ORIGEM_SIGLA", "AEROPORTO_DE_ORIGEM_UF",
@@ -560,7 +575,7 @@ def limpar_vra():
     # contagem de eventos por faixa, para o relatório
     for f in ["2h_a_4h", "acima_4h", "cancelado"]:
         anotar(f"Eventos - {f}", (v.faixa == f).sum())
-    salvar(v, "vra_2025_limpo.csv")
+    salvar(v, f"vra_{ANO}_limpo.csv")
     return v
 
 
@@ -590,7 +605,7 @@ def ler_microdados(tipo, colunas):
     Devolve None se não achar nenhum arquivo (a etapa é pulada).
     Codificação latin1: é a usada pela ANAC nesses arquivos.
     """
-    arquivos = sorted(glob.glob(str(BRUTOS / "microdados" / tipo / "2025" / "*.txt")))
+    arquivos = sorted(glob.glob(str(BRUTOS / "microdados" / tipo / str(ANO) / "*.txt")))
     if not arquivos:
         print(f"  (nenhum .txt de {tipo} encontrado - pulei)")
         return None
@@ -647,7 +662,7 @@ def limpar_basica(vra):
     m = (m.groupby(["sg_empresa_icao", "nr_voo", "dt_referencia", "sg_icao_origem", "sg_icao_destino"],
                    as_index=False)[["nr_passag_pagos", "nr_passag_gratis", "nr_assentos_ofertados"]].sum())
     m.columns = ["empresa", "voo", "data_ref", "origem", "destino", "pax_pagos", "pax_gratis", "assentos"]
-    salvar(m, "pax_trecho_2025.csv")
+    salvar(m, f"pax_trecho_{ANO}.csv")
     conferir_casamento_vra_basica(vra, m)
 
 
@@ -679,7 +694,7 @@ def limpar_combinada():
            "nr_escala_destino", "ds_cotran", "nr_passag_pagos", "nr_passag_gratis"]]
     m.columns = ["empresa", "voo", "data_ref", "origem", "destino", "nr_etapa",
                  "nr_escala_destino", "tipo_grupo", "pax_pagos", "pax_gratis"]
-    salvar(m, "pax_grupos_2025.csv")
+    salvar(m, f"pax_grupos_{ANO}.csv")
 
 
 # ==============================================================================
@@ -709,9 +724,9 @@ def limpar_estatisticos():
       6. renomeia e grava pax_medio_rota_mes.csv
     """
     print("\n[4/6] Dados Estatísticos (média de passageiros por voo)")
-    arq = TRATADOS / "estatisticos_2025_domestico_regular.csv"
+    arq = TRATADOS / f"estatisticos_{ANO}_domestico_regular.csv"
     if not arq.exists():
-        print("  (não achei estatisticos_2025_domestico_regular.csv - rode o baixar_bases_anac.py)")
+        print(f"  (não achei estatisticos_{ANO}_domestico_regular.csv - rode o baixar_bases_anac.py {ANO})")
         return
     e = pd.read_csv(arq, sep=";", dtype=str, encoding="utf-8-sig", keep_default_na=False)
     e = e[e.EMPRESA_SIGLA.isin(EMPRESAS)].copy()
@@ -724,7 +739,7 @@ def limpar_estatisticos():
     g["ocupacao"] = ((g.PASSAGEIROS_PAGOS + g.PASSAGEIROS_GRATIS) / g.ASSENTOS.where(g.ASSENTOS > 0)).round(3)
     g.columns = ["empresa", "origem", "destino", "mes", "pax_pagos", "pax_gratis", "decolagens",
                  "assentos", "pax_medio_por_voo", "ocupacao"]
-    salvar(g, "pax_medio_rota_mes.csv")
+    salvar(g, f"pax_medio_rota_mes{SUFIXO}.csv")
 
 
 # ==============================================================================
@@ -771,7 +786,7 @@ def ler_arquivos_tarifas():
     Pegadinha 2: de março em diante os nomes das colunas mudaram; cada arquivo
     é renomeado com COLUNAS_TARIFA_NOVAS para todos ficarem iguais.
     """
-    arquivos = sorted(glob.glob(str(BRUTOS / "tarifas" / "2025" / "*")))
+    arquivos = sorted(glob.glob(str(BRUTOS / "tarifas" / str(ANO) / "*")))
     partes = []
     for a in arquivos:
         dados = Path(a).read_bytes()
@@ -814,7 +829,7 @@ def limpar_tarifas():
     g["tarifa_media"] = (g.receita / g.ASSENTOS).round(2)
     g = g.drop(columns=["receita"])
     g.columns = ["origem", "destino", "mes", "assentos_vendidos", "tarifa_media"]
-    salvar(g, "tarifa_media_rota_mes.csv")
+    salvar(g, f"tarifa_media_rota_mes{SUFIXO}.csv")
 
 
 # ==============================================================================
@@ -836,12 +851,14 @@ def limpar_reclamacoes():
          (UF e Cidade são do CONSUMIDOR, não do aeroporto)
     """
     print("\n[6/6] Consumidor.gov (reclamações)")
-    arqs = glob.glob(str(BRUTOS / "consumidor" / "*.csv"))
-    if not arqs:
-        print("  (nenhum arquivo - pulei)")
+    # Um arquivo por ano (consumidor_2025.csv, consumidor_2024.csv...): pega o do ANO.
+    # (Antes pegava "o primeiro CSV da pasta", o que daria errado com vários anos.)
+    arq = BRUTOS / "consumidor" / f"consumidor_{ANO}.csv"
+    if not arq.exists():
+        print(f"  (não achei {arq.name} - pulei)")
         return
-    c = pd.read_csv(arqs[0], sep=";", skiprows=1, dtype=str, encoding="utf-8-sig", keep_default_na=False)
-    anotar("Reclamações 2025 - todas", len(c))
+    c = pd.read_csv(arq, sep=";", skiprows=1, dtype=str, encoding="utf-8-sig", keep_default_na=False)
+    anotar(f"Reclamações {ANO} - todas", len(c))
     c = c[c["Nome Fantasia"].isin(NOMES_RECLAMACAO)].copy()
     anotar("Reclamações de Azul, Gol e Latam", len(c))
     c = c[c["Problema"].isin(PROBLEMAS_RECLAMACAO)]
@@ -851,7 +868,7 @@ def limpar_reclamacoes():
            "Problema", "Situação", "Avaliação Reclamação", "Nota do Consumidor"]]
     c.columns = ["empresa", "ano", "mes", "data_abertura", "uf_consumidor", "cidade_consumidor",
                  "problema", "situacao", "avaliacao", "nota"]
-    salvar(c, "reclamacoes_2025.csv")
+    salvar(c, f"reclamacoes_{ANO}.csv")
 
 
 # ==============================================================================
@@ -861,11 +878,15 @@ def limpar_reclamacoes():
 def salvar_relatorio():
     """Grava relatorio_limpeza.csv: todas as anotações feitas por anotar(),
     na ordem em que aconteceram (etapa ; linhas)."""
-    pd.DataFrame(relatorio).to_csv(TRATADOS / "relatorio_limpeza.csv", sep=";", index=False, encoding="utf-8-sig")
+    pd.DataFrame(relatorio).to_csv(TRATADOS / f"relatorio_limpeza{SUFIXO}.csv", sep=";", index=False, encoding="utf-8-sig")
 
 
 def executar_tudo():
     """Roda as 6 etapas na ordem. O VRA vem primeiro porque a etapa 2 usa ele."""
+    print(f"Limpeza do ano {ANO}")
+    if ANO <= 2019:
+        print("  ATENÇÃO: até fev/2019 havia horário de verão; os fusos deste script")
+        print("  não tratam isso (a hora local pode ficar 1 h errada em parte do ano).")
     vra = limpar_vra()
     limpar_basica(vra)
     limpar_combinada()

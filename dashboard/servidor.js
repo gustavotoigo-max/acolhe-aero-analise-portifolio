@@ -30,6 +30,9 @@
 
  ROTAS DA API (todas devolvem JSON; ?empresa=AZU|GLO|TAM filtra a companhia)
  ---------------------------------------------------------------------------
+   ?ano=2024 em QUALQUER rota lê o banco daquele ano (sem ?ano = 2025, o padrão).
+   Cada ano é um banco: anac_projeto (2025), anac_projeto_2024... (ver anos.js)
+   /api/anos            anos disponíveis para a caixa "Ano"
    /api/saude           o banco respondeu?  (teste rápido)
    /api/filtros         listas para os menus: companhias, meses, aeroportos
    /api/resumo          números grandes do topo        (res_q1, res_q4, res_q6)
@@ -48,6 +51,7 @@ const express = require("express");
 const path = require("path");
 const { criarPool, consultar } = require("./banco");
 const memoria = require("./explorar_memoria");
+const anos = require("./anos");
 
 // ------------------------------------------------------------------------------
 // PARÂMETROS (vêm do arquivo config.env; se faltar algo, usa o valor da direita)
@@ -110,15 +114,21 @@ function filtroEmpresa(empresa, coluna = "empresa") {
 }
 
 /**
- * Embrulha cada rota: se der erro no banco, responde 500 com uma mensagem
- * curta em vez de derrubar o servidor (e mostra o detalhe na janela preta).
+ * Embrulha cada rota:
+ *   - escolhe o banco do ano pedido (?ano=2024; sem ?ano = 2025) e entrega à
+ *     rota o "q" (consulta nesse banco) e a "memoria" (Explorar desse ano);
+ *   - se der erro no banco, responde 500 com uma mensagem curta em vez de
+ *     derrubar o servidor (e mostra o detalhe na janela preta).
  */
 function rota(fn) {
   return async (req, res) => {
     try {
-      res.json(await fn(req));
+      const ctx = await anos.contexto(req.query.ano);
+      const q = (sql, valores) => consultar(ctx.pool, sql, valores);
+      res.json(await fn(req, { q, memoria: ctx.memoria, ano: ctx.ano }));
     } catch (erro) {
       console.error(`[erro] ${req.originalUrl}:`, erro.message);
+      if (erro.status === 404) return res.status(404).json({ erro: erro.message });
       res.status(500).json({ erro: "Falha ao consultar o banco. Veja a janela do servidor." });
     }
   };
@@ -160,17 +170,18 @@ function protegerComSenha(req, res, next) {
 // ------------------------------------------------------------------------------
 // ROTAS DA API
 // ------------------------------------------------------------------------------
-function registrarRotas(app, pool) {
-  const q = (sql, valores) => consultar(pool, sql, valores);
+function registrarRotas(app) {
+  // Anos disponíveis (caixa "Ano" da página)
+  app.get("/api/anos", rota(async () => anos.listar()));
 
   // Teste: o banco está de pé?
-  app.get("/api/saude", rota(async () => {
+  app.get("/api/saude", rota(async (req, { q }) => {
     const [linha] = await q("SELECT COUNT(*) AS tabelas FROM information_schema.tables WHERE table_schema = DATABASE()");
     return { ok: true, tabelas: linha.tabelas };
   }));
 
   // Listas para os menus de filtro do dashboard
-  app.get("/api/filtros", rota(async () => {
+  app.get("/api/filtros", rota(async (req, { q }) => {
     const empresas = await q("SELECT empresa, empresa_nome FROM res_q6_empresa ORDER BY empresa_nome");
     const aeroportos = await q(
       "SELECT origem, MAX(origem_cidade) AS cidade, MAX(origem_uf) AS uf, SUM(voos_programados) AS voos " +
@@ -187,7 +198,7 @@ function registrarRotas(app, pool) {
 
   // Números grandes do topo: voos, afetados, custo da cia, economia com a Acolhe
   //   nivel = realista (cia_real_*) ou obrigacao_legal (cia_*)
-  app.get("/api/resumo", rota(async (req) => {
+  app.get("/api/resumo", rota(async (req, { q, memoria }) => {
     const empresa = lerEmpresa(req);
     const nivel = lerNivel(req);
     const pre = nivel === "realista" ? "_real" : "";   // cia_real_total_provavel × cia_total_provavel
@@ -223,7 +234,7 @@ function registrarRotas(app, pool) {
   }));
 
   // Pergunta 6: quais companhias atrasam mais (ano e mês a mês)
-  app.get("/api/companhias", rota(async () => {
+  app.get("/api/companhias", rota(async (req, { q }) => {
     const f = filtroEmpresa(null);   // sempre as três, para comparar
     return {
       ano: await q(`SELECT * FROM res_q6_empresa ${f.sql} ORDER BY empresa_nome`, f.valores),
@@ -232,7 +243,7 @@ function registrarRotas(app, pool) {
   }));
 
   // Pergunta 7: top 10 aeroportos por companhia + comparação entre companhias
-  app.get("/api/aeroportos", rota(async (req) => {
+  app.get("/api/aeroportos", rota(async (req, { q, memoria }) => {
     const f = filtroEmpresa(lerEmpresa(req));
     return {
       top10: await q(`SELECT * FROM res_q7_top10_aeroportos ${f.sql} ORDER BY empresa, posicao`, f.valores),
@@ -241,7 +252,7 @@ function registrarRotas(app, pool) {
   }));
 
   // Pergunta 2: em que dia da semana e hora (local) os passageiros são afetados
-  app.get("/api/horarios", rota(async (req) => {
+  app.get("/api/horarios", rota(async (req, { q, memoria }) => {
     const f = filtroEmpresa(lerEmpresa(req));
     return q(
       `SELECT dia_semana, MAX(nome_dia) AS nome_dia, hora_prevista,
@@ -255,7 +266,7 @@ function registrarRotas(app, pool) {
   // Dimensão da aba 4 -> coluna dos voos na memória (explorar_memoria.js)
   const DIM_MEMORIA = { aeroporto: "origem", rota: "rota", mes: "mes", dia_semana: "nome_dia_semana", faixa_horaria: "faixa_horaria" };
 
-  app.get("/api/segmentos", rota(async (req) => {
+  app.get("/api/segmentos", rota(async (req, { q, memoria }) => {
     const empresa = lerEmpresa(req);
     const f = filtroEmpresa(empresa);
     const dims = ["aeroporto", "rota", "mes", "dia_semana", "faixa_horaria"];
@@ -298,7 +309,7 @@ function registrarRotas(app, pool) {
   }));
 
   // Pergunta 4: economia com a Acolhe, por segmento e nos aeroportos-alvo
-  app.get("/api/economia", rota(async (req) => {
+  app.get("/api/economia", rota(async (req, { q, memoria }) => {
     const empresa = lerEmpresa(req);
     const f = filtroEmpresa(empresa);
     const resultado = {
@@ -327,7 +338,7 @@ function registrarRotas(app, pool) {
   }));
 
   // Pergunta 5: reclamações no Consumidor.gov × passageiros afetados
-  app.get("/api/reclamacoes", rota(async () => {
+  app.get("/api/reclamacoes", rota(async (req, { q }) => {
     const f = filtroEmpresa(null);
     return {
       mes: await q(`SELECT * FROM res_q5_reclamacoes_mes ${f.sql} ORDER BY empresa, mes`, f.valores),
@@ -336,7 +347,7 @@ function registrarRotas(app, pool) {
   }));
 
   // Premissas de custo e conferência com os números publicados pela ANAC
-  app.get("/api/premissas", rota(async () => ({
+  app.get("/api/premissas", rota(async (req, { q }) => ({
     premissas: await q("SELECT * FROM premissa"),
     conferencia: await q("SELECT * FROM res_conferencia_anac"),
   })));
@@ -345,7 +356,7 @@ function registrarRotas(app, pool) {
   //   Filtros: empresa, mes (1-12), origem, destino (ICAO), faixa_horaria
   //   Agrupar: ?por = mes | empresa | origem | destino | rota | faixa_horaria | dia_semana
   //   Custo:   ?nivel e ?cenario (mesma lógica do resumo)
-  app.get("/api/explorar", rota(async (req) => {
+  app.get("/api/explorar", rota(async (req, { q, memoria }) => {
     // Caminho rápido: voos já lidos na memória (explorar_memoria.js)
     if (memoria.pronto()) {
       const mesM = Number(req.query.mes);
@@ -425,7 +436,8 @@ function criarApp(pool) {
   const app = express();
   app.use(liberarPages);
   app.use(protegerComSenha);
-  registrarRotas(app, pool);
+  anos.iniciar(pool);              // o banco do config.env = ano padrão (2025)
+  registrarRotas(app);
   app.use("/vendor", express.static(path.join(__dirname, "node_modules", "chart.js", "dist")));
   // no-cache: o navegador sempre confere se a página/app.js mudaram (evita ver versão velha após atualizar)
   app.use(express.static(path.join(__dirname, "publico"), { setHeaders: (res) => res.set("Cache-Control", "no-cache") }));

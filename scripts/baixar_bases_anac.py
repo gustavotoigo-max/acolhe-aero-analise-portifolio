@@ -3,7 +3,8 @@ Baixa as bases da ANAC usadas no projeto final
 (custo dos atrasos e cancelamentos com passageiros).
 
 Como usar:
-    python baixar_bases_anac.py
+    python baixar_bases_anac.py          (ano 2025, o padrão)
+    python baixar_bases_anac.py 2024     (outro ano: tudo vai para pastas .../2024)
 
 O que ele faz:
     1. VRA (voo a voo) dos 12 meses do ano configurado.
@@ -42,7 +43,15 @@ from pathlib import Path
 # CONFIGURAÇÃO (o que você pode mudar)
 # ---------------------------------------------------------------------------
 
-ANO = 2025
+# Ano baixado. Padrão 2025; outro ano pela linha de comando
+# (python baixar_bases_anac.py 2024) ou pela variável de ambiente ANAC_ANO.
+# Quando outro script importa este (vigia_anac, atualizar_dados), vale 2025
+# ou o ANAC_ANO: o número da linha de comando só conta se ESTE script for o rodado.
+ANO_PADRAO = 2025
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1].isdigit():
+    ANO = int(sys.argv[1])
+else:
+    ANO = int(os.environ.get("ANAC_ANO") or ANO_PADRAO)
 
 # Ligue/desligue cada etapa (True = faz, False = pula)
 BAIXAR_VRA = True

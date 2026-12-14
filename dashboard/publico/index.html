@@ -16,11 +16,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Acolhe Aero · Atrasos e custos 2025</title>
+  <title>Acolhe Aero · Atrasos e custos 2023 a 2025</title>
   <link rel="icon" href="icone.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="estilo.css?v=8">
+  <link rel="stylesheet" href="estilo.css?v=9">
 </head>
 <body>
 
@@ -31,7 +31,7 @@
   <!-- volta ao portfólio: só aparece no GitHub Pages (app.js esconde no PC e no túnel) -->
   <a href="../" class="voltar-portfolio" id="voltar-portfolio" hidden>← Portfólio</a>
   <img src="logo.png" alt="Acolhe Aero" class="lateral-logo">
-  <div class="lateral-app">Atrasos, cancelamentos e custos com passageiros<br><span>Azul, Gol e Latam · voos domésticos 2025</span></div>
+  <div class="lateral-app">Atrasos, cancelamentos e custos com passageiros<br><span>Azul, Gol e Latam · voos domésticos <span class="ano-atual">2025</span></span></div>
   <div class="lateral-titulo">Perguntas</div>
   <ol class="lateral-perguntas">
     <li data-aba="problema"><span>1</span>Quanto as companhias gastam com passageiros por causa de atrasos e cancelamentos?</li>
@@ -42,7 +42,7 @@
     <li data-aba="economia"><span>6</span>Onde cada tipo de gasto pode melhorar?</li>
     <li data-aba="economia"><span>7</span>Quanto se economiza com cada melhoria?</li>
   </ol>
-  <div class="lateral-rodape">Dados abertos ANAC · 2025</div>
+  <div class="lateral-rodape">Dados abertos ANAC · <span class="ano-atual">2025</span></div>
 </aside>
 
 <div class="conteudo">
@@ -51,6 +51,10 @@
 <header class="topo">
   <div class="topo-linha">
     <div class="filtros">
+      <div class="filtro">
+        <label class="rotulo" for="f-ano">Ano</label>
+        <select id="f-ano" class="seletor-ano" title="Ano analisado: todas as páginas mudam junto"><option value="">2025</option></select>
+      </div>
       <div class="filtro">
         <span class="rotulo">Companhia</span>
         <div class="segmentado" id="f-empresa">
@@ -88,7 +92,7 @@
 <section class="aba ativa" id="aba-inicio">
   <div class="inicio-grade">
     <div class="inicio-capa">
-      <p class="inicio-tag">Projeto final · Análise de Dados · dados abertos ANAC 2025</p>
+      <p class="inicio-tag">Projeto final · Análise de Dados · dados abertos ANAC <span class="ano-atual">2025</span></p>
       <h2 class="inicio-titulo">Quanto custa um passageiro esperando no aeroporto?</h2>
       <p class="inicio-texto">A <b>Acolhe Aero</b> cuida dos passageiros quando o voo atrasa ou é cancelado: alimentação, hotel e transporte. Para oferecer o serviço à <b>Azul</b>, à <b>Gol</b> e à <b>Latam</b>, ela precisa saber quanto isso custa hoje, onde e quando acontece e quanto dá para economizar.</p>
       <p class="inicio-texto">Por atender as três juntas, a Acolhe tem <b>convênios</b> com restaurantes, hotéis e transporte perto dos aeroportos e paga menos do que cada companhia pagaria sozinha.</p>
@@ -121,7 +125,7 @@
       <div class="grafico"><canvas id="g-eventos"></canvas></div>
     </figure>
     <figure class="cartao">
-      <figcaption>O que a Resolução ANAC 400 obrigava em 2025</figcaption>
+      <figcaption>O que a Resolução ANAC 400 obrigava em <span class="ano-atual">2025</span></figcaption>
       <table class="regras">
         <tr><td><span class="gatilho">Atraso &gt; 2 h</span></td><td>Alimentação (voucher)</td></tr>
         <tr><td><span class="gatilho">Atraso &gt; 4 h</span></td><td>Hospedagem + transporte, se houver pernoite</td></tr>
@@ -243,7 +247,7 @@
 
 <!-- ============ EXPLORAR (apoio): filtros livres voo a voo ============ -->
 <section class="aba" id="aba-explorar">
-  <div class="cabeca"><h2>Explorar voo a voo</h2><p class="lead">Consulta direta na view <code>vw_analise_voo</code> (cada voo de 2025)</p></div>
+  <div class="cabeca"><h2>Explorar voo a voo</h2><p class="lead">Consulta direta na view <code>vw_analise_voo</code> (cada voo de <span class="ano-atual">2025</span>)</p></div>
   <div class="corpo l-explorar">
     <!-- coluna da esquerda: filtros e números, um embaixo do outro -->
     <div class="x-lateral">
@@ -296,7 +300,7 @@
     <!-- Fontes: faixa embaixo, links abrem em nova aba -->
     <div class="cartao fontes">
       <div class="fontes-titulo">Fontes dos dados</div>
-      <div><a href="https://sistemas.anac.gov.br/dadosabertos/" target="_blank" rel="noopener">Dados abertos ANAC ↗</a><span>VRA 2025, Dados Estatísticos, Consumidor.gov</span></div>
+      <div><a href="https://sistemas.anac.gov.br/dadosabertos/" target="_blank" rel="noopener">Dados abertos ANAC ↗</a><span>VRA <span class="ano-atual">2025</span>, Dados Estatísticos, Consumidor.gov</span></div>
       <div><a href="https://sas.anac.gov.br/sas/downloads/" target="_blank" rel="noopener">DataSAS ANAC ↗</a><span>microdados BASICA e COMBINADA, tarifas</span></div>
       <div><a href="https://sistemas.anac.gov.br/dadosabertos/Aerodromos/Aer%C3%B3dromos%20P%C3%BAblicos/Lista%20de%20aer%C3%B3dromos%20p%C3%BAblicos/AerodromosPublicos.csv" target="_blank" rel="noopener">Aeródromos públicos ↗</a><span>cidade de cada aeroporto</span></div>
       <div><b>Preços</b><span>Kantar 2025, ABBT/Mosaiclab 2024, FOHB/HotelInvest 2025</span></div>
@@ -317,6 +321,6 @@
 
 <div id="dica" class="dica" hidden></div>
 <script src="vendor/chart.umd.min.js"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

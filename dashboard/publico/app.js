@@ -61,7 +61,11 @@ const rotuloRota2 = (rota) => { const [o, d] = String(rota).split("-"); return [
 // Estado dos filtros do topo
 // Padrão ao abrir: "Comparar" (as 3 cias lado a lado), pedido do Gustavo em 14/12
 const EMPRESA_PADRAO = "comparar";
-const estado = { empresa: "", comparar: true, nivel: "realista", dimensao: "aeroporto" };
+const estado = { empresa: "", comparar: true, nivel: "realista", dimensao: "aeroporto", ano: null };
+// Ano: cada ano é um banco no MySQL (anac_projeto = 2025, anac_projeto_2024...).
+// estado.ano = null quer dizer o ano padrão (2025); a API só recebe ?ano= nos outros.
+const anos = { padrao: 2025, lista: [2025] };
+const anoAtual = () => estado.ano || anos.padrao;
 const EMPRESAS = ["AZU", "GLO", "TAM"];
 const graficos = {};  // guarda cada gráfico para destruir antes de redesenhar
 
@@ -133,6 +137,8 @@ function arquivoEstatico(caminho, params) {
 }
 
 async function buscar(caminho, params = {}) {
+  // Todas as perguntas levam o ano escolhido (menos o padrão, que não precisa)
+  if (estado.ano && estado.ano !== anos.padrao) params = { ...params, ano: estado.ano };
   if (modo.estatico) {
     if (caminho === "/api/explorar") return explorarEstatico(params);
     const resp = await fetch("dados/" + arquivoEstatico(caminho, params));
@@ -150,9 +156,11 @@ async function buscar(caminho, params = {}) {
  * (companhia × mês × aeroporto de origem × faixa horária). Devolve o mesmo
  * formato da rota /api/explorar. Destino, rota e dia da semana não estão no cubo.
  */
-let cubo = null;
+const cubos = {};   // um cubo por ano (explorar_cubo.json = ano padrão; explorar_cubo_2024.json ...)
 async function explorarEstatico(p) {
-  if (!cubo) cubo = await fetch("dados/explorar_cubo.json").then((r) => r.json());
+  const arq = p.ano ? `dados/explorar_cubo_${p.ano}.json` : "dados/explorar_cubo.json";
+  if (!cubos[arq]) cubos[arq] = await fetch(arq).then((r) => r.json());
+  const cubo = cubos[arq];
   const col = Object.fromEntries(cubo.colunas.map((k, i) => [k, 4 + i]));
   const pre = p.nivel === "obrigacao_legal" ? "" : "_real";
   const cen = ["piso", "provavel", "teto"].includes(p.cenario) ? p.cenario : "provavel";
@@ -355,7 +363,7 @@ async function desenharResumo() {
   const maior = (f) => pe.reduce((a, b) => (f(b) > f(a) ? b : a), pe[0] || {});
   const gastaMais = maior((l) => l.custo_provavel);
   const economizaMais = maior((l) => l.custo_provavel - l.acolhe_provavel);
-  titulo("h-problema", `${fmtCurto(t.pax_afetados)} passageiros afetados em 2025: custo provável de <em>${fmtReais(t.custo_provavel)} por ano</em> para ${nomeCia()} (${nivelCurto()})`
+  titulo("h-problema", `${fmtCurto(t.pax_afetados)} passageiros afetados em ${anoAtual()}: custo provável de <em>${fmtReais(t.custo_provavel)} por ano</em> para ${nomeCia()} (${nivelCurto()})`
     + (estado.comparar && pe.length ? `; a <em>${NOME_EMPRESA[gastaMais.empresa]}</em> é a que mais gasta (${fmtReais(gastaMais.custo_provavel)})` : ""));
   titulo("h-economia", `Com a Acolhe Aero, ${nomeCia()} ${estado.empresa ? "economiza" : "economizam"}<em> ${fmtReais(economia)} por ano</em> (${fmtPct(100 * economia / t.custo_provavel, 0)} do custo provável, ${nivelCurto()})`
     + (estado.comparar && pe.length ? `; a maior economia é na <em>${NOME_EMPRESA[economizaMais.empresa]}</em> (${fmtReais(economizaMais.custo_provavel - economizaMais.acolhe_provavel)})` : ""));
@@ -735,7 +743,7 @@ async function desenharExplorar() {
       `<div class="kpi" style="grid-column:1/-1"><div class="titulo">Preparando os voos</div>
         <div class="valor">${r.pct != null ? r.pct + "%" : fmtCurto(r.voos) + " voos"}</div>
         <div class="detalhe">só na primeira vez depois de ligar o servidor</div></div>`;
-    document.getElementById("tit-x").textContent = "Carregando os voos de 2025…";
+    document.getElementById("tit-x").textContent = `Carregando os voos de ${anoAtual()}…`;
     setTimeout(() => { if (meu === pedidoExplorar) seguro(desenharExplorar); }, 3000);
     return;
   }
@@ -825,6 +833,10 @@ async function desenharPremissas() {
     { t: "Dif. (p.p.)", k: (l) => num(l.diferenca_pp), n: true },
     { t: "Fonte", k: (l) => `<span class="nota">${esc(l.fonte)}</span>`, html: true },
   ], r.conferencia);
+  // Só 2025 tem números publicados da ANAC copiados no script (critério ±2 p.p.)
+  if (!r.conferencia.length)
+    document.getElementById("tab-conferencia").innerHTML =
+      `<p class="nota">Sem valores publicados da ANAC cadastrados para ${anoAtual()}: a conferência (±2 p.p.) foi feita com 2025.</p>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -862,6 +874,29 @@ function escolherEmpresa(v) {
   estado.comparar = v === "comparar";
   estado.empresa = estado.comparar ? "" : v;
   return atualizarTudo();
+}
+
+/**
+ * Troca o ano em todo o painel (caixa "Ano" do topo).
+ *   Cada ano é um banco; os menus do Explorar (aeroportos) também mudam.
+ *   Em ano novo, o servidor lê os voos do Explorar na 1ª vez (~1 min).
+ */
+async function escolherAno(v) {
+  estado.ano = Number(v) || null;
+  document.querySelectorAll(".ano-atual").forEach((el) => { el.textContent = anoAtual(); });
+  try { preencherMenusExplorar(await buscar("/api/filtros")); } catch (e) { console.error(e); }
+  await Promise.all([atualizarTudo(), seguro(desenharPremissas)]);
+}
+
+/** Preenche os menus do Explorar com os aeroportos do ano (mantém a escolha se ainda existir). */
+function preencherMenusExplorar(f) {
+  (f.cadastro || []).forEach((a) => { if (a.cidade) CIDADE_AEROPORTO[a.icao] = a.cidade; });
+  const opAero = f.aeroportos.map((a) => `<option value="${esc(a.origem)}">${esc(rotuloAero(a.origem))}</option>`).join("");
+  for (const id of ["x-origem", "x-destino"]) {
+    const sel = document.getElementById(id), antes = sel.value;
+    sel.innerHTML = `<option value="">${id === "x-origem" ? "todas" : "todos"}</option>` + opAero;
+    sel.value = [...sel.options].some((o) => o.value === antes) ? antes : "";
+  }
 }
 
 async function atualizarTudo() {
@@ -920,6 +955,15 @@ async function iniciar() {
   const status = document.getElementById("status");
   try {
     await decidirModo();
+    // Anos disponíveis: ao vivo pergunta à API; no estático vem no manifesto
+    try {
+      const a = modo.estatico ? { padrao: modo.manifesto?.ano_padrao, anos: modo.manifesto?.anos } : await buscar("/api/anos");
+      if (a && a.padrao && a.anos?.length) { anos.padrao = a.padrao; anos.lista = a.anos; }
+    } catch { /* servidor antigo sem /api/anos: fica só o ano padrão */ }
+    const selAno = document.getElementById("f-ano");
+    selAno.innerHTML = anos.lista.map((a) => `<option value="${a === anos.padrao ? "" : a}">${a}</option>`).join("");
+    selAno.disabled = anos.lista.length < 2;
+    document.querySelectorAll(".ano-atual").forEach((el) => { el.textContent = anoAtual(); });
     const f = await buscar("/api/filtros");
     if (modo.estatico) {
       const quando = modo.manifesto ? new Date(modo.manifesto.gerado_em).toLocaleDateString("pt-BR") : "";
@@ -937,10 +981,7 @@ async function iniciar() {
     }
     // preenche os menus do "explorar"
     document.getElementById("x-mes").insertAdjacentHTML("beforeend", MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join(""));
-    (f.cadastro || []).forEach((a) => { if (a.cidade) CIDADE_AEROPORTO[a.icao] = a.cidade; });
-    const opAero = f.aeroportos.map((a) => `<option value="${esc(a.origem)}">${esc(rotuloAero(a.origem))}</option>`).join("");
-    document.getElementById("x-origem").insertAdjacentHTML("beforeend", opAero);
-    document.getElementById("x-destino").insertAdjacentHTML("beforeend", opAero);
+    preencherMenusExplorar(f);
     document.getElementById("x-faixa").insertAdjacentHTML("beforeend", f.faixas_horarias.map((x) => `<option>${esc(x)}</option>`).join(""));
   } catch (e) {
     status.className = "status erro"; status.textContent = "sem conexão com o banco";
@@ -953,6 +994,8 @@ async function iniciar() {
     if (b) escolherEmpresa(b.dataset.v);
   });
   document.getElementById("x-empresa").addEventListener("change", (e) => escolherEmpresa(e.target.value));
+  // Ano: troca o banco lido por todas as abas
+  document.getElementById("f-ano").addEventListener("change", (e) => escolherAno(e.target.value));
   // Realista × Obrigação legal: redesenha tudo que mostra custo (abas 1, 4, 6 e Explorar)
   ligarSegmentado("f-nivel", "nivel", () => Promise.all([desenharResumo, desenharSegmentos, desenharAlvos, desenharExplorar].map(seguro)));
   ligarSegmentado("f-dimensao", "dimensao", () => seguro(desenharSegmentos));

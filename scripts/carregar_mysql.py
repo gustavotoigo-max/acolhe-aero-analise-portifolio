@@ -58,6 +58,8 @@ MODELO EM ESTRELA (resumo)
 #   mysql.connector  -> conversa com o MySQL (pip install mysql-connector-python)
 #   pandas           -> tabelas
 # ------------------------------------------------------------------------------
+import os
+import sys
 import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
@@ -75,11 +77,26 @@ import pandas as pd
 # numa variável de ambiente (no Prompt de Comando do Windows):
 #     set MYSQL_SENHA=sua_senha
 # Também dá para trocar o usuário com MYSQL_USUARIO (padrão: root).
-import os
 MYSQL = dict(host="localhost", port=3306,
              user=os.environ.get("MYSQL_USUARIO", "root"),
              password=os.environ.get("MYSQL_SENHA", ""))
-BANCO = "anac_projeto"
+# --- Ano carregado ---------------------------------------------------------------
+# Padrão 2025. Outro ano:  python carregar_mysql.py 2024   (ou variável ANAC_ANO).
+# Cada ano vira um BANCO SEPARADO, para um nunca apagar o outro:
+#     2025 -> anac_projeto        (o de sempre, que o dashboard já usa)
+#     2024 -> anac_projeto_2024
+#     2023 -> anac_projeto_2023
+# O dashboard lista os bancos anac_projeto* e monta a caixa "Ano" com eles.
+ANO_PADRAO = 2025
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1].isdigit():
+    ANO = int(sys.argv[1])
+else:
+    ANO = int(os.environ.get("ANAC_ANO") or ANO_PADRAO)
+SUFIXO = "" if ANO == ANO_PADRAO else f"_{ANO}"   # pax_medio_rota_mes_2024.csv etc.
+BANCO = "anac_projeto" + SUFIXO
+# Usuário só-leitura do dashboard (criar_usuario_leitura.js). Cada banco novo
+# ganha permissão de leitura para ele (se o usuário ainda não existir, só avisa).
+USUARIO_DASHBOARD = "dashboard_leitura"
 LOTE = 5000          # quantas linhas são enviadas ao MySQL de cada vez
 
 # Pasta onde estão os CSVs do passo 1 (F:\dados\dados\tratados)
@@ -107,14 +124,44 @@ PREMISSAS = [
 ]
 
 # --- Feriados nacionais (para a dim_calendario) ---------------------------------
-# Inclui 01/01/2026 porque há voo de 31/12/2025 previsto para depois da meia-noite.
-FERIADOS_2025 = {
-    date(2025, 1, 1): "Confraternização Universal", date(2025, 3, 3): "Carnaval", date(2025, 3, 4): "Carnaval",
-    date(2025, 4, 18): "Sexta-feira Santa", date(2025, 4, 21): "Tiradentes", date(2025, 5, 1): "Dia do Trabalho",
-    date(2025, 6, 19): "Corpus Christi", date(2025, 9, 7): "Independência", date(2025, 10, 12): "Nossa Senhora Aparecida",
-    date(2025, 11, 2): "Finados", date(2025, 11, 15): "Proclamação da República", date(2025, 11, 20): "Consciência Negra",
-    date(2025, 12, 25): "Natal", date(2026, 1, 1): "Confraternização Universal",
-}
+# Calculados para qualquer ano (antes era uma lista fixa de 2025; o resultado de
+# 2025 é o mesmo). Inclui o 1º de janeiro do ano seguinte porque há voo de 31/12
+# previsto para depois da meia-noite.
+#   fixos:  1/1, 21/4, 1/5, 7/9, 12/10, 2/11, 15/11, 25/12 (+ 20/11 a partir de 2024)
+#   móveis (contados a partir da Páscoa):  Carnaval = Páscoa - 48 e - 47 dias,
+#           Sexta-feira Santa = Páscoa - 2, Corpus Christi = Páscoa + 60
+
+def pascoa(ano):
+    """Data da Páscoa (algoritmo de Meeus/Jones/Butcher, calendário gregoriano)."""
+    a, b, c = ano % 19, ano // 100, ano % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    mes = (h + l - 7 * m + 114) // 31
+    dia = (h + l - 7 * m + 114) % 31 + 1
+    return date(ano, mes, dia)
+
+
+def feriados_do_ano(ano):
+    """Dicionário data -> nome dos feriados nacionais do ano (+ 1/1 do ano seguinte)."""
+    p = pascoa(ano)
+    f = {
+        date(ano, 1, 1): "Confraternização Universal", p - timedelta(48): "Carnaval", p - timedelta(47): "Carnaval",
+        p - timedelta(2): "Sexta-feira Santa", date(ano, 4, 21): "Tiradentes", date(ano, 5, 1): "Dia do Trabalho",
+        p + timedelta(60): "Corpus Christi", date(ano, 9, 7): "Independência", date(ano, 10, 12): "Nossa Senhora Aparecida",
+        date(ano, 11, 2): "Finados", date(ano, 11, 15): "Proclamação da República",
+        date(ano, 12, 25): "Natal", date(ano + 1, 1, 1): "Confraternização Universal",
+    }
+    if ano >= 2024:                         # Lei 14.759/2023: feriado nacional a partir de 2024
+        f[date(ano, 11, 20)] = "Consciência Negra"
+    return f
+
+
+FERIADOS = feriados_do_ano(ANO)
 
 
 # ==============================================================================
@@ -384,6 +431,22 @@ def recriar_banco(cur):
     cur.execute(f"CREATE DATABASE {BANCO} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
     cur.execute(f"USE {BANCO}")
     executar_varios(cur, TABELAS)
+    liberar_leitura_dashboard(cur)
+
+
+def liberar_leitura_dashboard(cur):
+    """Dá ao usuário só-leitura do dashboard permissão de LER este banco.
+
+    O 2025 (anac_projeto) já tinha essa permissão (criar_usuario_leitura.js).
+    Os bancos dos outros anos (anac_projeto_2024...) precisam dela para o
+    dashboard enxergá-los. A permissão fica guardada mesmo quando o banco é
+    apagado e recriado. Se o usuário não existir, só avisa.
+    """
+    for host in ("localhost", "127.0.0.1"):
+        try:
+            cur.execute(f"GRANT SELECT, SHOW VIEW ON `{BANCO}`.* TO %s@%s", (USUARIO_DASHBOARD, host))
+        except mysql.connector.Error as erro:
+            print(f"  (aviso: não liberei {BANCO} para {USUARIO_DASHBOARD}@{host}: {erro.msg})")
 
 
 # ==============================================================================
@@ -502,7 +565,7 @@ def carregar_dim_calendario(cur, conn, vra):
     inserir(cur, conn, "dim_calendario", pd.DataFrame({
         "data": dias, "ano": [d.year for d in dias], "mes": [d.month for d in dias], "dia": [d.day for d in dias],
         "dia_semana": [d.weekday() for d in dias], "nome_dia_semana": [nomes[d.weekday()] for d in dias],
-        "feriado": [FERIADOS_2025.get(d) for d in dias],
+        "feriado": [FERIADOS.get(d) for d in dias],
         "alta_temporada": [int(d.month in (1, 7, 12)) for d in dias]}))
 
 
@@ -538,11 +601,11 @@ def montar_fato(vra):
          pagos/grátis/assentos ficam vazios (não são dados medidos)
       6. avisa se algum voo ficou sem passageiros (rota sem média no mês)
     """
-    pax = ler("pax_trecho_2025.csv")
+    pax = ler(f"pax_trecho_{ANO}.csv")
     for c in ["pax_pagos", "pax_gratis", "assentos"]:
         pax[c] = inteiro(pax[c])
     f = vra.merge(pax, on=["empresa", "voo", "data_ref", "origem", "destino"], how="left")
-    media = ler("pax_medio_rota_mes.csv")[["empresa", "origem", "destino", "mes", "pax_medio_por_voo"]]
+    media = ler(f"pax_medio_rota_mes{SUFIXO}.csv")[["empresa", "origem", "destino", "mes", "pax_medio_por_voo"]]
     f = f.merge(media, on=["empresa", "origem", "destino", "mes"], how="left")
     # "cancelado" aqui é texto ("0"/"1") porque ler() lê tudo como texto
     real = f.pax_pagos.notna() & (f.cancelado == "0")
@@ -590,15 +653,15 @@ def carregar_fato(cur, conn, vra):
 
 def carregar_outras_tabelas(cur, conn):
     print("\nOutras tabelas")
-    s = ler("vra_2025_suspeitos.csv")
+    s = ler(f"vra_{ANO}_suspeitos.csv")
     s["atraso_min"] = inteiro(s["atraso_min"])
     inserir(cur, conn, "voo_suspeito", s[["empresa", "voo", "origem", "destino", "partida_prevista", "partida_real",
                                           "chegada_prevista", "chegada_real", "situacao", "atraso_min", "motivo_suspeito"]])
-    inserir(cur, conn, "grupo_passageiros", ler("pax_grupos_2025.csv"))
-    inserir(cur, conn, "pax_medio_rota_mes", ler("pax_medio_rota_mes.csv"))
-    inserir(cur, conn, "tarifa_rota_mes", ler("tarifa_media_rota_mes.csv"))
+    inserir(cur, conn, "grupo_passageiros", ler(f"pax_grupos_{ANO}.csv"))
+    inserir(cur, conn, "pax_medio_rota_mes", ler(f"pax_medio_rota_mes{SUFIXO}.csv"))
+    inserir(cur, conn, "tarifa_rota_mes", ler(f"tarifa_media_rota_mes{SUFIXO}.csv"))
     inserir(cur, conn, "premissa_custo", pd.DataFrame(PREMISSAS, columns=["segmento", "item", "valor_piso", "valor_teto", "unidade", "observacao"]))
-    inserir(cur, conn, "reclamacao", ler("reclamacoes_2025.csv"))
+    inserir(cur, conn, "reclamacao", ler(f"reclamacoes_{ANO}.csv"))
 
 
 # ==============================================================================
@@ -629,8 +692,8 @@ def main():
     conn, cur = conectar()                       # A. conexão
     recriar_banco(cur)                           #    banco + tabelas vazias
 
-    vra = ler("vra_2025_limpo.csv")              # CSVs usados em mais de uma etapa
-    est = ler("estatisticos_2025_domestico_regular.csv")
+    vra = ler(f"vra_{ANO}_limpo.csv")            # CSVs usados em mais de uma etapa
+    est = ler(f"estatisticos_{ANO}_domestico_regular.csv")
 
     carregar_dimensoes(cur, conn, vra, est)      # B. dimensões
     carregar_fato(cur, conn, vra)                # C. fato

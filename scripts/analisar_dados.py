@@ -10,7 +10,8 @@ e grava o resultado em DOIS lugares:
 
 Como rodar (no Prompt de Comando, dentro de F:\\dados):
     .venv\\Scripts\\activate
-    python analisar_dados.py
+    python analisar_dados.py          (2025, banco anac_projeto)
+    python analisar_dados.py 2024     (outro ano, banco anac_projeto_2024)
 Leva uns 2 a 4 minutos. Rodar DEPOIS do limpar_dados.py e do carregar_mysql.py.
 
 ------------------------------------------------------------------------------
@@ -44,6 +45,8 @@ TRÊS NÍVEIS DE CONFIANÇA (aparecem nas colunas "natureza")
 # ------------------------------------------------------------------------------
 # BIBLIOTECAS
 # ------------------------------------------------------------------------------
+import os
+import sys
 from pathlib import Path
 
 import mysql.connector
@@ -55,15 +58,45 @@ import pandas as pd
 # PARÂMETROS (tudo o que pode mudar fica aqui em cima)
 # ==============================================================================
 
+# --- Ano analisado (igual ao carregar_mysql.py) -----------------------------------
+#   2025 -> banco anac_projeto       e  dados/analises/passo3
+#   2024 -> banco anac_projeto_2024  e  dados/analises/passo3_2024
+ANO_PADRAO = 2025
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1].isdigit():
+    ANO = int(sys.argv[1])
+else:
+    ANO = int(os.environ.get("ANAC_ANO") or ANO_PADRAO)
+SUFIXO = "" if ANO == ANO_PADRAO else f"_{ANO}"
+
 # Senha do MySQL: não fica escrita aqui. Antes de rodar, informe a SUA senha
 # (Prompt de Comando do Windows):  set MYSQL_SENHA=sua_senha
 # Usuário: MYSQL_USUARIO (padrão: root).
-import os
 MYSQL = dict(host="localhost", port=3306,
              user=os.environ.get("MYSQL_USUARIO", "root"),
              password=os.environ.get("MYSQL_SENHA", ""),
-             database="anac_projeto")
-PASTA_SAIDA = Path(__file__).resolve().parent / "dados" / "analises" / "passo3"
+             database="anac_projeto" + SUFIXO)
+PASTA_SAIDA = Path(__file__).resolve().parent / "dados" / "analises" / ("passo3" + SUFIXO)
+
+# --- Inflação: tudo a PREÇOS DE 2025 ---------------------------------------------
+# As premissas abaixo (refeição, hotel, transporte) são preços de 2025 e valem
+# para todos os anos: assim a pergunta é "quanto ESSES atrasos custariam hoje",
+# e os anos podem ser comparados sem a inflação misturar o resultado.
+# A tarifa, ao contrário, vem da ANAC no preço DAQUELE ano; ela é levada para
+# o nível de 2025 pelo IPCA (IBGE) dos anos seguintes:
+#     tarifa 2024 × (1 + IPCA 2025)                  = tarifa 2024 × 1,0426
+#     tarifa 2023 × (1 + IPCA 2024) × (1 + IPCA 2025) = tarifa 2023 × 1,0930
+IPCA_ANUAL = {2023: 0.0462, 2024: 0.0483, 2025: 0.0426}   # IBGE, acumulado jan-dez
+
+
+def fator_inflacao(ano, ate=2025):
+    """Quanto multiplicar um preço do ano 'ano' para chegar ao nível de 'ate'."""
+    fator = 1.0
+    for a in range(ano + 1, ate + 1):
+        fator *= 1 + IPCA_ANUAL[a]
+    return fator
+
+
+FATOR_TARIFA = fator_inflacao(ANO)
 LOTE = 5000                 # linhas enviadas ao MySQL por vez
 
 ATRASO_PONTUALIDADE = 15    # régua 1 da pergunta 6 (min), padrão de pontualidade
@@ -169,7 +202,7 @@ def tipo_sql(serie):
         return "BIGINT"
     if pd.api.types.is_float_dtype(serie):
         return "DOUBLE"
-    tamanho = int(serie.astype(str).str.len().max() or 1)
+    tamanho = int(serie.astype(str).str.len().max()) if len(serie) else 1   # tabela vazia: 1
     return f"VARCHAR({max(tamanho, 10)})"
 
 
@@ -229,6 +262,9 @@ def ler_banco(cur):
     sem = f.tarifa_media.isna()
     f["tarifa_media"] = f.tarifa_media.fillna(f.groupby(["origem", "destino"]).tarifa_media.transform("mean"))
     f["tarifa_media"] = f.tarifa_media.fillna(f.tarifa_media.median())
+    if FATOR_TARIFA != 1:                     # tarifa do ano -> preço de 2025 (IPCA)
+        f["tarifa_media"] = f.tarifa_media * FATOR_TARIFA
+        print(f"  tarifas de {ANO} corrigidas pelo IPCA para preços de 2025 (× {FATOR_TARIFA:.4f})")
     print(f"  fato_voo: {len(f):,} voos | sem tarifa no mês (preenchidos): {sem.sum():,}".replace(",", "."))
 
     g = consulta(cur, "SELECT empresa, voo, data_ref, origem, destino, nr_etapa, nr_escala_destino, "
@@ -376,6 +412,10 @@ def tabela_premissas():
             linhas.append(dict(item=f"taxa_uso_{s}", cenario="custo realista", piso=u["piso"], provavel=u["provavel"],
                                teto=u["teto"], unidade="fração dos passageiros com direito", natureza="premissa",
                                fonte="AirHelp/YouGov 2019 (5% conhecem os direitos); Eurobarômetro (49% na UE); teto = 100% (lei)"))
+    linhas.append(dict(item="fator_ipca_tarifa", cenario="todos", piso=round(FATOR_TARIFA, 4),
+                       provavel=round(FATOR_TARIFA, 4), teto=round(FATOR_TARIFA, 4),
+                       unidade=f"multiplica a tarifa de {ANO} para preços de 2025", natureza="fato",
+                       fonte="IPCA/IBGE: 2023 4,62%, 2024 4,83%, 2025 4,26%"))
     linhas.append(dict(item="fracao_residente_local", cenario="todos", piso=FRACAO_RESIDENTE_LOCAL,
                        provavel=FRACAO_RESIDENTE_LOCAL, teto=FRACAO_RESIDENTE_LOCAL, unidade="fração dos que não estão em conexão",
                        natureza="premissa", fonte="metade ida, metade volta; × (1 − conexão no aeroporto, COMBINADA); residente recebe só transporte"))
@@ -673,6 +713,8 @@ def conferir_com_anac(f):
     previstos) do mesmo jeito que a ANAC e compara com os valores publicados."""
     linhas = []
     for emp, periodo, ind, valor, fonte in ANAC_PUBLICADO:
+        if not periodo.endswith(str(ANO)):      # só confere com valores publicados do MESMO ano
+            continue
         g = f[f.empresa == emp]
         if periodo.startswith("jan"):
             g = g[g.mes == 1]
@@ -685,7 +727,8 @@ def conferir_com_anac(f):
         linhas.append(dict(empresa=emp, periodo=periodo, indicador=ind, valor_anac=valor,
                            valor_calculado=round(nosso, 2), diferenca_pp=dif,
                            dentro_de_2pp="sim" if abs(dif) <= 2 else "NÃO", fonte=fonte))
-    return pd.DataFrame(linhas)
+    colunas = ["empresa", "periodo", "indicador", "valor_anac", "valor_calculado", "diferenca_pp", "dentro_de_2pp", "fonte"]
+    return pd.DataFrame(linhas, columns=colunas)
 
 
 # ==============================================================================
@@ -693,6 +736,7 @@ def conferir_com_anac(f):
 # ==============================================================================
 
 def main():
+    print(f"Análises do ano {ANO} (banco {MYSQL['database']})")
     PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
     conn = mysql.connector.connect(**MYSQL)
     cur = conn.cursor()

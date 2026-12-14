@@ -38,6 +38,12 @@
  QUEM CHAMA QUEM
    servidor.js ── iniciar() ──▶ carregar(pool)          (ao ligar)
    servidor.js ── /api/explorar ──▶ pronto() ? consultar(filtros) : SQL
+
+ VÁRIOS ANOS
+   Cada ano tem a sua "memória" e o seu arquivo de cache:
+     2025 (padrão)  cache/explorar.bin       (o módulo em si: require("./explorar_memoria"))
+     2024           cache/explorar_2024.bin  (criarMemoria("explorar_2024"), feito pelo anos.js)
+   Os outros anos só são lidos quando alguém escolhe o ano na página.
 ================================================================================
 */
 
@@ -46,8 +52,6 @@ const path = require("path");
 
 const EMPRESAS = ["AZU", "GLO", "TAM"];
 const PASTA_CACHE = path.join(__dirname, "cache");
-const ARQ_DADOS = path.join(PASTA_CACHE, "explorar.bin");     // números (todas as colunas, uma após a outra)
-const ARQ_INFO = path.join(PASTA_CACHE, "explorar.json");     // assinatura, nº de voos, nomes, ordem das colunas
 const VERSAO_CACHE = 3;                                       // subir se mudar o formato do arquivo
 const CENARIOS = ["piso", "provavel", "teto"];
 const NIVEIS = { realista: "_real", obrigacao_legal: "" };   // nível -> pedaço do nome da coluna
@@ -67,6 +71,15 @@ for (const pre of Object.values(NIVEIS))
 
 // Colunas de texto viram números (índice numa lista de nomes) para ocupar pouco
 const DIMENSOES = ["empresa", "origem", "destino", "rota", "faixa_horaria", "nome_dia_semana"];
+
+/**
+ * Cria uma "memória" do Explorar (uma por ano). Tudo o que vem abaixo, até o
+ * fim da função, é a mesma lógica de antes; só que cada ano tem a sua cópia.
+ *   nome = "explorar" (2025) ou "explorar_2024" ... (nome do arquivo de cache)
+ */
+function criarMemoria(nome = "explorar") {
+const ARQ_DADOS = path.join(PASTA_CACHE, `${nome}.bin`);     // números (todas as colunas, uma após a outra)
+const ARQ_INFO = path.join(PASTA_CACHE, `${nome}.json`);     // assinatura, nº de voos, nomes, ordem das colunas
 
 let dados = null;   // preenchido por carregar(); null = ainda não pronto
 // Situação da leitura, mostrada na aba enquanto carrega:
@@ -336,4 +349,9 @@ function cubo() {
     faixas: nomes.faixa_horaria.lista, linhas };
 }
 
-module.exports = { carregar, pronto, consultar, agrupar, cubo, situacao, EMPRESAS };
+return { carregar, pronto, consultar, agrupar, cubo, situacao };
+}
+
+// O módulo em si continua sendo a memória do ano padrão (2025), como antes:
+//   const memoria = require("./explorar_memoria");  memoria.carregar(pool) ...
+module.exports = { ...criarMemoria("explorar"), criarMemoria, EMPRESAS };

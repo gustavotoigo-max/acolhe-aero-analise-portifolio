@@ -18,7 +18,10 @@
    pages/dados/<rota>_<filtros>.json                 uma resposta por combinação
         ex.: resumo_empresa-GLO_nivel-realista.json
    pages/dados/explorar_cubo.json                    Explorar resumido (cia × mês × aeroporto × faixa)
-   pages/dados/manifesto.json                        data em que foi gerado
+   pages/dados/manifesto.json                        data em que foi gerado + anos disponíveis
+   OUTROS ANOS (bancos anac_projeto_2024...): os mesmos arquivos com "_ano-2024"
+        ex.: resumo_ano-2024_empresa-GLO_nivel-realista.json, explorar_cubo_2024.json
+        (o ano padrão, 2025, fica sem "ano" no nome, como antes)
 
  COMO RODAR
    node gerar_estaticos.js              (não precisa do servidor ligado; não pede nada)
@@ -45,6 +48,7 @@ try { process.loadEnvFile(path.join(__dirname, "config.env")); } catch { /* já 
 const { criarPool } = require("./banco");
 const { criarApp } = require("./servidor");
 const memoria = require("./explorar_memoria");
+const anos = require("./anos");
 
 const PASTA_SAIDA = path.join(__dirname, "pages");
 const PASTA_DADOS = path.join(PASTA_SAIDA, "dados");
@@ -104,22 +108,33 @@ async function main() {
   const base = `http://127.0.0.1:${servidor.address().port}`;
   fs.rmSync(PASTA_DADOS, { recursive: true, force: true });
   fs.mkdirSync(PASTA_DADOS, { recursive: true });
-  const lista = pedidos();
-  for (const [caminho, params] of lista) {
-    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== ""));
-    const resp = await fetch(`${base}${caminho}${qs.size ? "?" + qs : ""}`);
-    if (!resp.ok) throw new Error(`${caminho} ${qs} respondeu ${resp.status}`);
-    fs.writeFileSync(path.join(PASTA_DADOS, arquivoEstatico(caminho, params)), await resp.text());
+  // Um ano de cada vez: o padrão (2025) sem "ano" no nome dos arquivos; os outros com "ano-2024"
+  const { padrao, anos: listaAnos } = await anos.listar();
+  let total = 0, voos = 0;
+  for (const ano of listaAnos) {
+    const ctx = await anos.contexto(ano === padrao ? null : ano);
+    if (ctx.carga) await ctx.carga;                           // voos do Explorar daquele ano
+    const lista = pedidos();
+    for (const [caminho, p] of lista) {
+      const params = ano === padrao ? p : { ...p, ano };
+      const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== ""));
+      const resp = await fetch(`${base}${caminho}${qs.size ? "?" + qs : ""}`);
+      if (!resp.ok) throw new Error(`${caminho} ${qs} respondeu ${resp.status}`);
+      fs.writeFileSync(path.join(PASTA_DADOS, arquivoEstatico(caminho, params)), await resp.text());
+    }
+    total += lista.length;
+    console.log(`      ${ano}: ${lista.length} arquivos .json`);
+
+    console.log(`[3/4] ${ano} - Explorar: cubo companhia × mês × aeroporto × faixa...`);
+    if (!ctx.memoria.pronto()) throw new Error(`os voos de ${ano} não foram lidos (veja o erro acima)`);
+    const c = ctx.memoria.cubo();
+    fs.writeFileSync(path.join(PASTA_DADOS, ano === padrao ? "explorar_cubo.json" : `explorar_cubo_${ano}.json`), JSON.stringify(c));
+    console.log(`      ${c.linhas.length.toLocaleString("pt-BR")} linhas (de ${ctx.memoria.situacao.voos.toLocaleString("pt-BR")} voos)`);
+    if (ano === padrao) voos = ctx.memoria.situacao.voos;
   }
   servidor.close();
-  console.log(`      ${lista.length} arquivos .json`);
-
-  console.log("[3/4] Explorar: cubo companhia × mês × aeroporto × faixa...");
-  const c = memoria.cubo();
-  fs.writeFileSync(path.join(PASTA_DADOS, "explorar_cubo.json"), JSON.stringify(c));
-  console.log(`      ${c.linhas.length.toLocaleString("pt-BR")} linhas (de ${memoria.situacao.voos.toLocaleString("pt-BR")} voos)`);
   fs.writeFileSync(path.join(PASTA_DADOS, "manifesto.json"),
-    JSON.stringify({ gerado_em: new Date().toISOString(), voos: memoria.situacao.voos, arquivos: lista.length }));
+    JSON.stringify({ gerado_em: new Date().toISOString(), voos, arquivos: total, ano_padrao: padrao, anos: listaAnos }));
 
   console.log("[4/4] Copiando a página e a biblioteca de gráficos...");
   copiarPasta(path.join(__dirname, "publico"), PASTA_SAIDA);
