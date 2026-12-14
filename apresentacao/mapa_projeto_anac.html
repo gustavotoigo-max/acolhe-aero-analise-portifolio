@@ -99,8 +99,8 @@ td.r,th.r{text-align:right;white-space:nowrap}
 #bar button{min-width:44px;height:44px;border:0;border-radius:10px;background:var(--pale);color:var(--ink);font:600 16px "Nunito Sans",sans-serif;cursor:pointer;padding:0 12px;white-space:nowrap}
 #bar button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 #bar .go{background:var(--teal);color:#fff}
-#step{font:600 15px "Nunito Sans";color:var(--mute);padding:0 8px;white-space:nowrap;min-width:12em;max-width:22em;text-align:center;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:560px){#bar .wide{display:none}#step{min-width:6em}}
+#step{font:600 15px "Nunito Sans";color:var(--mute);padding:0 8px;white-space:nowrap;width:22em;flex:none;text-align:center;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){#bar .wide{display:none}#step{width:9em}}
 @media(prefers-reduced-motion:reduce){.n{transition:none}}
 </style>
 </head>
@@ -334,7 +334,7 @@ function select(id,fromTour){const el=world.querySelector(`[data-id="${id}"]`);i
  drawEdges(on);
  if(!fromTour){tourI=TOUR.findIndex(t=>t[0]===id)}
  const name=(TOUR.find(t=>t[0]===id)||[])[1]||(Z[id]&&Z[id].t)||(el.querySelector('h3')||{}).textContent||'';
- stepEl.textContent=(tourI>=0&&TOUR[tourI][0]===id?`${tourI+1}/${TOUR.length} · `:'')+name;
+ stepEl.textContent=(tourI>=0&&TOUR[tourI][0]===id?`${tourI+1}/${TOUR.length} · `:'')+name;stepEl.title=stepEl.textContent;
  if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
  go(fit(r,zone?10:40,zone?1.6:1.5))}
 function tour(d){tourI=Math.min(Math.max(tourI+d,-1),TOUR.length);if(tourI<0||tourI>=TOUR.length){const end=tourI>=TOUR.length;tourI=end?TOUR.length:-1;cur=null;clearSel();drawEdges(null);stepEl.textContent=end?'Fim do roteiro':'Visão geral';overview();return}select(TOUR[tourI][0],1)}
