@@ -18,10 +18,13 @@ jobs:
           curl -sI -A Mozilla/5.0 "https://sistemas.anac.gov.br/dadosabertos/Aerodromos/Aer%C3%B3dromos%20P%C3%BAblicos/Lista%20de%20aer%C3%B3dromos%20p%C3%BAblicos/AerodromosPublicos.csv"; echo =====
           cd scripts && python - <<'PY'
           import baixar_bases_anac as b
-          base, arqs = b.datasas_listar("Microdados", 2025)
-          print(arqs[:3])
-          p = None
-          import re
-          # imprime o texto das linhas
-          with b.abrir(b.URL_DATASAS) as r: pass
+          orig = b.ler_pagina
+          def lp(r):
+              pg = orig(r)
+              for t, c in pg.linhas[:4]: print("LINHA:", repr(t), c)
+              return pg
+          b.ler_pagina = lp
+          for tema in ["Microdados", "Passageiros Domésticos"]:
+              base, arqs = b.datasas_listar(tema, 2025)
+              print(tema, len(arqs), arqs[:2])
           PY
