@@ -292,3 +292,27 @@ tr:hover td { background: var(--creme-claro); }
 /* selo "dados estáticos" (página no GitHub Pages com o PC desligado) */
 .status.estatico { color: #8A5A00; }
 .status.estatico::before { content: "● "; color: #E0A030; }
+
+/* Aba Conclusão: 8 cartões (7 respostas + recomendação), 2 colunas, sem rolagem */
+#aba-conclusao .corpo { min-height: 0; }
+.respostas { list-style: none; margin: 0; padding: 0; height: 100%; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 10px; }
+.respostas li { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 10px 14px; cursor: pointer; overflow: hidden; transition: border-color .15s; }
+.respostas li:hover { border-color: var(--teal); }
+.respostas b { display: block; font-family: Nunito, Arial; font-size: .86rem; color: #5A6B80; font-weight: 700; }
+.respostas p { margin: 3px 0 0; font-size: .95rem; line-height: 1.35; color: var(--marinho); }
+.respostas p em { font-style: normal; font-weight: 800; color: var(--teal); }
+.respostas .recomendacao { background: var(--marinho); border-color: var(--marinho); }
+.respostas .recomendacao b { color: #BFE6EA; }
+.respostas .recomendacao p { color: #fff; }
+.respostas .recomendacao p em { color: #FBC15E; }
+.respostas .recomendacao .cap-n { background: #FBC15E; color: var(--marinho); }
+.abas button.conclusao b { background: var(--teal); }
+@media (max-height: 800px) { .respostas p { font-size: .86rem; } .respostas li { padding: 8px 12px; } }
+/* com a aba Conclusão as abas precisam caber numa linha em telas de ~1366 px */
+@media (max-width: 1500px) { .abas button { padding-left: 8px; padding-right: 8px; font-size: .82rem; } .abas .sep { margin: 0 4px; } }
+.respostas li { align-items: center; }
+
+/* link de volta ao portfólio (só no GitHub Pages) */
+.voltar-portfolio { display: inline-block; align-self: flex-start; margin: -4px 0 6px; padding: 4px 10px; border: 1px solid var(--linha); border-radius: 999px; font-size: .78rem; font-weight: 700; color: var(--marinho); text-decoration: none; background: #fff; }
+.voltar-portfolio:hover { border-color: var(--teal); color: var(--teal); }
+.voltar-portfolio[hidden] { display: none; }

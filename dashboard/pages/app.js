@@ -304,7 +304,12 @@ function tabela(colunas, linhas) {
 }
 
 /** Escreve o título-conclusão de uma aba (aceita <em> para destacar). */
-const titulo = (id, html) => { document.getElementById(id).innerHTML = html; };
+// Cada frase-conclusão também vira a resposta da pergunta na aba Conclusão
+const RESPOSTA_DE = { "h-problema": "r-1", "h-companhias": "r-2", "h-aeroportos": "r-3", "h-horarios": "r-4", "h-reclamacoes": "r-5", "h-economia": "r-7" };
+const titulo = (id, html) => {
+  document.getElementById(id).innerHTML = html;
+  if (RESPOSTA_DE[id]) document.getElementById(RESPOSTA_DE[id]).innerHTML = html;
+};
 const nomeCia = () => (estado.empresa ? "a " + NOME_EMPRESA[estado.empresa] : "as três companhias");
 // Frases-conclusão: pedaços que mudam com os filtros
 const nivelCurto = () => (estado.nivel === "realista" ? "realista" : "obrigação legal");
@@ -354,6 +359,7 @@ async function desenharResumo() {
     + (estado.comparar && pe.length ? `; a <em>${NOME_EMPRESA[gastaMais.empresa]}</em> é a que mais gasta (${fmtReais(gastaMais.custo_provavel)})` : ""));
   titulo("h-economia", `Com a Acolhe Aero, ${nomeCia()} ${estado.empresa ? "economiza" : "economizam"}<em> ${fmtReais(economia)} por ano</em> (${fmtPct(100 * economia / t.custo_provavel, 0)} do custo provável, ${nivelCurto()})`
     + (estado.comparar && pe.length ? `; a maior economia é na <em>${NOME_EMPRESA[economizaMais.empresa]}</em> (${fmtReais(economizaMais.custo_provavel - economizaMais.acolhe_provavel)})` : ""));
+  titulo("h-conclusao", `${estado.empresa ? "A " + NOME_EMPRESA[estado.empresa] + " gasta" : "As três companhias gastam"} <em>${fmtReais(t.custo_provavel)} por ano</em> com passageiros afetados; com a Acolhe Aero, a economia é de <em>${fmtReais(economia)}</em> (${fmtPct(100 * economia / t.custo_provavel, 0)}, ${nivelCurto()})`);
 
   // No modo Comparar, cada número grande ganha a linha "Azul · Gol · Latam"
   if (estado.comparar) {
@@ -628,9 +634,25 @@ function desenharEconomiaSegmentos(r) {
   });
 }
 
+/** Perguntas 6 e "Recomendação" da aba Conclusão, a partir da tabela "Onde agir primeiro". */
+function respostasAlvos(alvos) {
+  if (!alvos || !alvos.length) return;
+  const NOME_GASTO = { alimentacao: "alimentação", hospedagem: "hospedagem", realocacao: "realocação" };
+  const conta = {};
+  alvos.forEach((a) => { conta[a.segmento] = (conta[a.segmento] || 0) + 1; });
+  const gasto = Object.keys(conta).sort((a, b) => conta[b] - conta[a])[0];
+  const p = alvos[0];
+  document.getElementById("r-6").innerHTML = `O maior ganho está na <em>${NOME_GASTO[gasto]}</em> (${conta[gasto]} dos ${alvos.length} maiores alvos); o primeiro é <em>${NOME_EMPRESA[p.empresa]} em ${nomeAero(p.aeroporto)}</em>, com ${fmtReais(p.economia_acolhe_provavel)} de economia por ano`;
+  // os 3 primeiros aeroportos diferentes e a economia somada neles
+  const aeros = [...new Set(alvos.map((a) => a.aeroporto))].slice(0, 3);
+  const soma = alvos.filter((a) => aeros.includes(a.aeroporto)).reduce((s, a) => s + a.economia_acolhe_provavel, 0);
+  document.getElementById("r-8").innerHTML = `Começar por <em>${aeros.map(nomeAero).join(", ").replace(/, ([^,]*)$/, " e $1")}</em>, com foco em ${NOME_GASTO[gasto]}: só esses alvos somam <em>${fmtReais(soma)} por ano</em> de economia (${nivelCurto()})`;
+}
+
 async function desenharAlvos() {
   const r = await buscar("/api/economia", { empresa: estado.empresa, nivel: estado.nivel });
   if (r.carregando) { setTimeout(() => seguro(desenharAlvos), 3000); return; }   // voos ainda carregando no servidor
+  respostasAlvos(r.alvos);
   document.getElementById("tit-alvos").textContent = `Onde agir primeiro: maiores economias por aeroporto (${estado.nivel === "realista" ? "realista" : "obrigação legal"})`;
   document.getElementById("tab-alvos").innerHTML = tabela([
     { t: "Cia", k: (l) => `<i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${COR_EMPRESA[l.empresa]}"></i> ${NOME_EMPRESA[l.empresa]}`, html: true },
@@ -849,6 +871,11 @@ async function atualizarTudo() {
 // ---------------------------------------------------------------------------
 // ABAS (um capítulo da história por vez, sem rolagem)
 // ---------------------------------------------------------------------------
+// Link "← Portfólio": só no GitHub Pages (no PC ou pelo túnel o "../" não existe)
+{
+  const h = location.hostname;
+  document.getElementById("voltar-portfolio").hidden = h === "localhost" || h === "127.0.0.1" || h.endsWith(".trycloudflare.com");
+}
 const ORDEM_ABAS = [...document.querySelectorAll("#abas button")].map((b) => b.dataset.aba);
 let abaAtual = ORDEM_ABAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "inicio";
 // cartões do roteiro (página inicial) levam ao capítulo
@@ -860,7 +887,8 @@ function mostrarAba(nome) {
   document.querySelectorAll("#abas button").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === nome));
   document.querySelectorAll(".aba").forEach((s) => s.classList.toggle("ativa", s.id === "aba-" + nome));
   // barra lateral: destaca a(s) pergunta(s) que esta aba responde (nenhuma no Início/Explorar/Premissas)
-  document.querySelectorAll(".lateral-perguntas li").forEach((li) => li.classList.toggle("ativa", li.dataset.aba === nome));
+  // (a Conclusão responde todas: destaca as 7)
+  document.querySelectorAll(".lateral-perguntas li").forEach((li) => li.classList.toggle("ativa", li.dataset.aba === nome || nome === "conclusao"));
   history.replaceState(null, "", "#" + nome);
   const i = ORDEM_ABAS.indexOf(nome);
   document.getElementById("anterior").disabled = i === 0;

@@ -20,7 +20,7 @@
   <link rel="icon" href="icone.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="estilo.css?v=6">
+  <link rel="stylesheet" href="estilo.css?v=8">
 </head>
 <body>
 
@@ -28,6 +28,8 @@
      A pergunta respondida pela aba aberta fica destacada (app.js, mostrarAba).
      Início, Explorar e Premissas não respondem pergunta: nenhuma fica destacada. -->
 <aside class="lateral">
+  <!-- volta ao portfólio: só aparece no GitHub Pages (app.js esconde no PC e no túnel) -->
+  <a href="../" class="voltar-portfolio" id="voltar-portfolio" hidden>← Portfólio</a>
   <img src="logo.png" alt="Acolhe Aero" class="lateral-logo">
   <div class="lateral-app">Atrasos, cancelamentos e custos com passageiros<br><span>Azul, Gol e Latam · voos domésticos 2025</span></div>
   <div class="lateral-titulo">Perguntas</div>
@@ -73,6 +75,7 @@
     <button data-aba="horarios"><b>4</b> Quando</button>
     <button data-aba="reclamacoes"><b>5</b> O passageiro sente</button>
     <button data-aba="economia"><b>6</b> A solução</button>
+    <button data-aba="conclusao" class="conclusao"><b>✓</b> Conclusão</button>
     <span class="sep"></span>
     <button data-aba="explorar" class="apoio">Explorar voos</button>
     <button data-aba="premissas" class="apoio">Premissas</button>
@@ -221,6 +224,23 @@
   </div>
 </section>
 
+<!-- ============ CONCLUSÃO: as 7 perguntas respondidas (frases calculadas, mudam com os filtros) ============ -->
+<section class="aba" id="aba-conclusao">
+  <div class="cabeca"><h2 id="h-conclusao">…</h2><p class="lead">As 7 perguntas respondidas · as respostas mudam com os filtros do topo · clique para ver a aba</p></div>
+  <div class="corpo">
+    <ol class="respostas">
+      <li data-ir="problema"><span class="cap-n">1</span><div><b>Quanto as companhias gastam com passageiros por causa de atrasos e cancelamentos?</b><p id="r-1">…</p></div></li>
+      <li data-ir="companhias"><span class="cap-n">2</span><div><b>Quais companhias têm mais atrasos?</b><p id="r-2">…</p></div></li>
+      <li data-ir="aeroportos"><span class="cap-n">3</span><div><b>Quais aeroportos têm mais atrasos, por companhia?</b><p id="r-3">…</p></div></li>
+      <li data-ir="horarios"><span class="cap-n">4</span><div><b>Onde e quando ocorrem os gastos, por tipo de gasto?</b><p id="r-4">…</p></div></li>
+      <li data-ir="reclamacoes"><span class="cap-n">5</span><div><b>Qual o impacto na satisfação do cliente?</b><p id="r-5">…</p></div></li>
+      <li data-ir="economia"><span class="cap-n">6</span><div><b>Onde cada tipo de gasto pode melhorar?</b><p id="r-6">…</p></div></li>
+      <li data-ir="economia"><span class="cap-n">7</span><div><b>Quanto se economiza com cada melhoria?</b><p id="r-7">…</p></div></li>
+      <li data-ir="economia" class="recomendacao"><span class="cap-n">→</span><div><b>Recomendação para a Acolhe Aero</b><p id="r-8">…</p></div></li>
+    </ol>
+  </div>
+</section>
+
 <!-- ============ EXPLORAR (apoio): filtros livres voo a voo ============ -->
 <section class="aba" id="aba-explorar">
   <div class="cabeca"><h2>Explorar voo a voo</h2><p class="lead">Consulta direta na view <code>vw_analise_voo</code> (cada voo de 2025)</p></div>
@@ -297,6 +317,6 @@
 
 <div id="dica" class="dica" hidden></div>
 <script src="vendor/chart.umd.min.js"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
