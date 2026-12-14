@@ -1,0 +1,263 @@
+{
+  "atualizado_em": "2026-12-14 16:06 UTC",
+  "ano": 2025,
+  "erros": [],
+  "ultima_novidade": null,
+  "arquivos": {
+    "aerodromos/AerodromosPublicos.csv": {
+      "base": "Aeródromos",
+      "data_anac": "Sun, 15 Nov 2026 06:01:25 GMT",
+      "assinatura": "102277"
+    },
+    "consumidor/consumidor_2025.csv": {
+      "base": "Consumidor.gov",
+      "data_anac": "01-Nov-2026 04:02",
+      "assinatura": "41894434"
+    },
+    "estatisticos/Dados_Estatisticos_completo.csv": {
+      "base": "Dados Estatísticos",
+      "data_anac": "Mon, 14 Dec 2026 04:13:37 GMT",
+      "assinatura": "362154443"
+    },
+    "microdados/basica/2025/BASICA2025-01.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:21:25",
+      "assinatura": "12/11/2026 20:21:25 | 8.04 Mb"
+    },
+    "microdados/basica/2025/BASICA2025-02.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:39:02",
+      "assinatura": "12/11/2026 20:39:02 | 6.99 Mb"
+    },
+    "microdados/basica/2025/BASICA2025-03.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:50:23",
+      "assinatura": "12/11/2026 20:50:23 | 7.37 Mb"
+    },
+    "microdados/basica/2025/BASICA2025-04.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:09:15",
+      "assinatura": "12/11/2026 20:09:15 | 7.8 Mb"
+    },
+    "microdados/basica/2025/BASICA2025-05.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:44:49",
+      "assinatura": "12/11/2026 20:44:49 | 8.25 Mb"
+    },
+    "microdados/basica/2025/BASICA2025-06.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:56:00",
+      "assinatura": "12/11/2026 20:56:00 | 8.13 Mb"
+    },
+    "microdados/basica/2025/BASICA2025-07.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 21:02:10",
+      "assinatura": "12/11/2026 21:02:10 | 8.74 Mb"
+    },
+    "microdados/basica/2025/BASICA2025-08.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 19:57:25",
+      "assinatura": "12/11/2026 19:57:25 | 8.48 Mb"
+    },
+    "microdados/basica/2025/BASICA2025-09.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:03:14",
+      "assinatura": "12/11/2026 20:03:14 | 8.19 Mb"
+    },
+    "microdados/basica/2025/BASICA2025-10.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:27:38",
+      "assinatura": "12/11/2026 20:27:38 | 8.57 Mb"
+    },
+    "microdados/basica/2025/BASICA2025-11.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:33:33",
+      "assinatura": "12/11/2026 20:33:33 | 8.29 Mb"
+    },
+    "microdados/basica/2025/BASICA2025-12.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 19:51:30",
+      "assinatura": "12/11/2026 19:51:30 | 8.74 Mb"
+    },
+    "microdados/combinada/2025/COMBINADA2025-01.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:21:27",
+      "assinatura": "12/11/2026 20:21:27 | 7.57 Mb"
+    },
+    "microdados/combinada/2025/COMBINADA2025-02.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:39:03",
+      "assinatura": "12/11/2026 20:39:03 | 6.23 Mb"
+    },
+    "microdados/combinada/2025/COMBINADA2025-03.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:50:24",
+      "assinatura": "12/11/2026 20:50:24 | 6.46 Mb"
+    },
+    "microdados/combinada/2025/COMBINADA2025-04.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:09:16",
+      "assinatura": "12/11/2026 20:09:16 | 6.39 Mb"
+    },
+    "microdados/combinada/2025/COMBINADA2025-05.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:44:50",
+      "assinatura": "12/11/2026 20:44:50 | 7.11 Mb"
+    },
+    "microdados/combinada/2025/COMBINADA2025-06.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:56:02",
+      "assinatura": "12/11/2026 20:56:02 | 7.04 Mb"
+    },
+    "microdados/combinada/2025/COMBINADA2025-07.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 21:02:12",
+      "assinatura": "12/11/2026 21:02:12 | 7.56 Mb"
+    },
+    "microdados/combinada/2025/COMBINADA2025-08.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 19:57:26",
+      "assinatura": "12/11/2026 19:57:26 | 6.73 Mb"
+    },
+    "microdados/combinada/2025/COMBINADA2025-09.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:03:15",
+      "assinatura": "12/11/2026 20:03:15 | 6.49 Mb"
+    },
+    "microdados/combinada/2025/COMBINADA2025-10.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:27:39",
+      "assinatura": "12/11/2026 20:27:39 | 7.27 Mb"
+    },
+    "microdados/combinada/2025/COMBINADA2025-11.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 20:33:34",
+      "assinatura": "12/11/2026 20:33:34 | 6.56 Mb"
+    },
+    "microdados/combinada/2025/COMBINADA2025-12.ZIP": {
+      "base": "Microdados",
+      "data_anac": "12/11/2026 19:51:31",
+      "assinatura": "12/11/2026 19:51:31 | 6.94 Mb"
+    },
+    "tarifas/2025/202501.CSV": {
+      "base": "Tarifas",
+      "data_anac": "08/03/2025 12:00:26",
+      "assinatura": "08/03/2025 12:00:26 | 21.01 Mb"
+    },
+    "tarifas/2025/202502.CSV": {
+      "base": "Tarifas",
+      "data_anac": "20/03/2025 18:36:55",
+      "assinatura": "20/03/2025 18:36:55 | 20.66 Mb"
+    },
+    "tarifas/2025/202503.CSV": {
+      "base": "Tarifas",
+      "data_anac": "22/04/2025 11:48:37",
+      "assinatura": "22/04/2025 11:48:37 | 20.04 Mb"
+    },
+    "tarifas/2025/202504.CSV": {
+      "base": "Tarifas",
+      "data_anac": "26/05/2025 10:25:14",
+      "assinatura": "26/05/2025 10:25:14 | 22.45 Mb"
+    },
+    "tarifas/2025/202505.CSV": {
+      "base": "Tarifas",
+      "data_anac": "22/07/2025 16:40:01",
+      "assinatura": "22/07/2025 16:40:01 | 22.73 Mb"
+    },
+    "tarifas/2025/202506.CSV": {
+      "base": "Tarifas",
+      "data_anac": "24/09/2025 09:36:40",
+      "assinatura": "24/09/2025 09:36:40 | 18.96 Mb"
+    },
+    "tarifas/2025/202507.CSV": {
+      "base": "Tarifas",
+      "data_anac": "24/09/2025 09:45:43",
+      "assinatura": "24/09/2025 09:45:43 | 17.97 Mb"
+    },
+    "tarifas/2025/202508.CSV": {
+      "base": "Tarifas",
+      "data_anac": "24/10/2025 15:14:42",
+      "assinatura": "24/10/2025 15:14:42 | 18.73 Mb"
+    },
+    "tarifas/2025/202509.CSV": {
+      "base": "Tarifas",
+      "data_anac": "29/10/2025 11:46:24",
+      "assinatura": "29/10/2025 11:46:24 | 20.08 Mb"
+    },
+    "tarifas/2025/202510.CSV": {
+      "base": "Tarifas",
+      "data_anac": "05/12/2025 16:42:25",
+      "assinatura": "05/12/2025 16:42:25 | 24.83 Mb"
+    },
+    "tarifas/2025/202511.CSV": {
+      "base": "Tarifas",
+      "data_anac": "21/01/2026 14:59:14",
+      "assinatura": "21/01/2026 14:59:14 | 27.45 Mb"
+    },
+    "tarifas/2025/202512.CSV": {
+      "base": "Tarifas",
+      "data_anac": "30/01/2026 11:20:46",
+      "assinatura": "30/01/2026 11:20:46 | 20.39 Mb"
+    },
+    "vra/2025/VRA_2025_01.csv": {
+      "base": "VRA",
+      "data_anac": "28-Nov-2026 04:13",
+      "assinatura": "12624287"
+    },
+    "vra/2025/VRA_2025_02.csv": {
+      "base": "VRA",
+      "data_anac": "28-Nov-2026 04:14",
+      "assinatura": "11127859"
+    },
+    "vra/2025/VRA_2025_03.csv": {
+      "base": "VRA",
+      "data_anac": "28-Nov-2026 04:14",
+      "assinatura": "11610255"
+    },
+    "vra/2025/VRA_2025_04.csv": {
+      "base": "VRA",
+      "data_anac": "28-Nov-2026 04:14",
+      "assinatura": "11460739"
+    },
+    "vra/2025/VRA_2025_05.csv": {
+      "base": "VRA",
+      "data_anac": "28-Nov-2026 04:14",
+      "assinatura": "11756205"
+    },
+    "vra/2025/VRA_2025_06.csv": {
+      "base": "VRA",
+      "data_anac": "28-Nov-2026 04:14",
+      "assinatura": "11499381"
+    },
+    "vra/2025/VRA_2025_07.csv": {
+      "base": "VRA",
+      "data_anac": "28-Nov-2026 04:14",
+      "assinatura": "12460538"
+    },
+    "vra/2025/VRA_2025_08.csv": {
+      "base": "VRA",
+      "data_anac": "28-Nov-2026 04:14",
+      "assinatura": "12040696"
+    },
+    "vra/2025/VRA_2025_09.csv": {
+      "base": "VRA",
+      "data_anac": "28-Nov-2026 04:14",
+      "assinatura": "11667712"
+    },
+    "vra/2025/VRA_2025_10.csv": {
+      "base": "VRA",
+      "data_anac": "28-Nov-2026 04:14",
+      "assinatura": "12146336"
+    },
+    "vra/2025/VRA_2025_11.csv": {
+      "base": "VRA",
+      "data_anac": "28-Nov-2026 04:14",
+      "assinatura": "11631487"
+    },
+    "vra/2025/VRA_2025_12.csv": {
+      "base": "VRA",
+      "data_anac": "28-Nov-2026 04:14",
+      "assinatura": "12526138"
+    }
+  }
+}
