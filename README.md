@@ -144,9 +144,9 @@ O passo a passo com desenhos está em [`dashboard/COMO_USAR.html`](dashboard/COM
 
 ```mermaid
 flowchart LR
-    A[ANAC] -->|tamanho e data de cada arquivo| V["☁ Vigia no GitHub Actions<br/>6h, todo dia"]
+    A[ANAC] -->|tamanho e data de cada arquivo| V["☁ Vigia no GitHub Actions<br/>13h, todo dia"]
     V -->|mudou algo| I[Aviso no GitHub<br/>+ automacao/estado_fontes.json]
-    A -->|mesma conferência| P["🖥 Agendador do Windows<br/>7h, todo dia"]
+    A -->|mesma conferência| P["🖥 Agendador do Windows<br/>14h, todo dia"]
     P -->|mudou algo| S[baixar → limpar → carregar → analisar]
     S --> D[Dashboard reiniciado]
 ```

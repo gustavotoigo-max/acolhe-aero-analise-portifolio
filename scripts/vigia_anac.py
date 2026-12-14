@@ -14,7 +14,7 @@ Para cada arquivo, o vigia monta uma "assinatura" e compara com a guardada:
     DataSAS (microdados, tarifas): assinatura = data + tamanho da tabela
 
 É usado em dois lugares:
-    1. GitHub Actions (nuvem, todo dia às 6h de Brasília)
+    1. GitHub Actions (nuvem, todo dia às 13h de Brasília)
          python vigia_anac.py --estado ../automacao/estado_fontes.json
        compara com o último levantamento salvo no repositório e, se mudou,
        grava o arquivo novo e abre um aviso (issue) no GitHub.
