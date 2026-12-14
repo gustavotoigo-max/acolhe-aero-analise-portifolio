@@ -365,6 +365,7 @@ function registrarRotas(app, pool) {
       SUM(cancelado)                                      AS cancelados,
       SUM(cancelado = 0 AND atraso_min > 15)              AS atrasados_15min,
       SUM(faixa IN ('2h_a_4h', 'acima_4h'))               AS atrasados_2h,
+      SUM(pax_unico)                                      AS pax_transportados,
       SUM(pax_alimentacao_unico)                          AS pax_afetados,
       SUM(pax_hospedagem_unico)                           AS pax_hospedagem,
       SUM(pax_realocacao_unico)                           AS pax_realocacao,

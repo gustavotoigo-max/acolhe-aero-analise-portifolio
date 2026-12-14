@@ -48,7 +48,7 @@ const EMPRESAS = ["AZU", "GLO", "TAM"];
 const PASTA_CACHE = path.join(__dirname, "cache");
 const ARQ_DADOS = path.join(PASTA_CACHE, "explorar.bin");     // números (todas as colunas, uma após a outra)
 const ARQ_INFO = path.join(PASTA_CACHE, "explorar.json");     // assinatura, nº de voos, nomes, ordem das colunas
-const VERSAO_CACHE = 2;                                       // subir se mudar o formato do arquivo
+const VERSAO_CACHE = 3;                                       // subir se mudar o formato do arquivo
 const CENARIOS = ["piso", "provavel", "teto"];
 const NIVEIS = { realista: "_real", obrigacao_legal: "" };   // nível -> pedaço do nome da coluna
 
@@ -162,13 +162,13 @@ async function carregar(pool) {
   };
   const cols = {};
   for (const k of ["mes", ...DIMENSOES, "cancelado", "atrasado_15", "atrasado_2h",
-    "pax_alimentacao", "pax_hospedagem", "pax_realocacao", ...COLUNAS_CUSTO, ...COLUNAS_SEGMENTO]) cols[k] = novaColuna();
+    "pax_transportados", "pax_alimentacao", "pax_hospedagem", "pax_realocacao", ...COLUNAS_CUSTO, ...COLUNAS_SEGMENTO]) cols[k] = novaColuna();
 
   const sql = `
     SELECT mes, empresa, origem, destino, rota, faixa_horaria, nome_dia_semana, cancelado,
            (cancelado = 0 AND atraso_min > 15)  AS atrasado_15,
            (faixa IN ('2h_a_4h', 'acima_4h'))   AS atrasado_2h,
-           pax_alimentacao_unico AS pax_alimentacao, pax_hospedagem_unico AS pax_hospedagem,
+           pax_unico AS pax_transportados, pax_alimentacao_unico AS pax_alimentacao, pax_hospedagem_unico AS pax_hospedagem,
            pax_realocacao_unico  AS pax_realocacao, ${[...COLUNAS_CUSTO, ...COLUNAS_SEGMENTO].join(", ")}
       FROM vw_analise_voo
      WHERE empresa IN ('AZU', 'GLO', 'TAM')`;
@@ -187,7 +187,7 @@ async function carregar(pool) {
       for await (const l of fluxo) {
         empurrar(cols.mes, l.mes);
         for (const d of DIMENSOES) empurrar(cols[d], codigo(d, l[d]));
-        for (const k of ["cancelado", "atrasado_15", "atrasado_2h", "pax_alimentacao", "pax_hospedagem", "pax_realocacao", ...COLUNAS_CUSTO, ...COLUNAS_SEGMENTO])
+        for (const k of ["cancelado", "atrasado_15", "atrasado_2h", "pax_transportados", "pax_alimentacao", "pax_hospedagem", "pax_realocacao", ...COLUNAS_CUSTO, ...COLUNAS_SEGMENTO])
           empurrar(cols[k], Number(l[k]) || 0);
         situacao.voos = cols.mes.n;
         if (situacao.voos % 100000 === 0) console.log(`  Explorar voos: ${situacao.voos.toLocaleString("pt-BR")} voos lidos...`);
@@ -229,10 +229,11 @@ function consultar(f) {
   const emp = cols.empresa;
 
   const novo = () => ({ voos: 0, cancelados: 0, atrasados_15min: 0, atrasados_2h: 0,
-    pax_afetados: 0, pax_hospedagem: 0, pax_realocacao: 0, custo_cia: 0, custo_acolhe: 0 });
+    pax_transportados: 0, pax_afetados: 0, pax_hospedagem: 0, pax_realocacao: 0, custo_cia: 0, custo_acolhe: 0 });
   const somar = (a, i) => {
     a.voos++; a.cancelados += cols.cancelado[i]; a.atrasados_15min += cols.atrasado_15[i];
-    a.atrasados_2h += cols.atrasado_2h[i]; a.pax_afetados += cols.pax_alimentacao[i];
+    a.atrasados_2h += cols.atrasado_2h[i]; a.pax_transportados += cols.pax_transportados[i];
+    a.pax_afetados += cols.pax_alimentacao[i];
     a.pax_hospedagem += cols.pax_hospedagem[i]; a.pax_realocacao += cols.pax_realocacao[i];
     a.custo_cia += custoCia[i]; a.custo_acolhe += custoAcolhe[i];
   };
