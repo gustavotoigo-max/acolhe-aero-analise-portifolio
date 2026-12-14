@@ -26,7 +26,8 @@ O QUE ACONTECE
     4. limpar_dados.py         passo 1: filtros e limpeza
     5. carregar_mysql.py       passo 2: banco MySQL
     6. analisar_dados.py       passo 3: respostas das 7 perguntas
-    7. regera os JSON estáticos do dashboard (gerar_estaticos.js, se existir)
+    7. regera os JSON estáticos do dashboard e publica no GitHub Pages
+       (gerar_estaticos.js --publicar, se existir)
     8. reinicia o dashboard (se estiver ligado), porque ele guarda os
        dados na memória quando liga
     9. apaga os *.antigo e guarda o novo estado
@@ -56,9 +57,10 @@ if not PASTA_DASHBOARD.exists():                    # no repositório: ../dashbo
     PASTA_DASHBOARD = PASTA.parent / "dashboard"
 PORTA_DASHBOARD = 3000
 PASSOS = ["baixar_bases_anac.py", "limpar_dados.py", "carregar_mysql.py", "analisar_dados.py"]
-# Depois das análises: regera os JSON estáticos do dashboard (versão publicada sem o PC).
-# Se o script ainda não existir, o passo é pulado.
-GERAR_ESTATICOS = ["node", "gerar_estaticos.js"]       # roda dentro da pasta do dashboard
+# Depois das análises: regera os JSON estáticos do dashboard (pasta pages/) e, com
+# --publicar, envia a pasta para o GitHub (dispara o GitHub Pages; usa o GITHUB_TOKEN
+# do config.env). Se o script ainda não existir, o passo é pulado.
+GERAR_ESTATICOS = ["node", "gerar_estaticos.js", "--publicar"]   # roda dentro da pasta do dashboard
 
 sys.path.insert(0, str(PASTA))
 import vigia_anac  # noqa: E402
@@ -150,7 +152,7 @@ def rodar(script):
 # Passo 7: JSON estáticos (para a versão do dashboard que não depende do PC)
 # ---------------------------------------------------------------------------
 def gerar_estaticos():
-    script = PASTA_DASHBOARD / GERAR_ESTATICOS[-1]
+    script = PASTA_DASHBOARD / GERAR_ESTATICOS[1]
     if not script.exists():
         anotar(f"  (ainda não existe {script.name}: passo pulado)")
         return True
