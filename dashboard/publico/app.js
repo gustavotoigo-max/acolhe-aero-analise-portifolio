@@ -599,7 +599,7 @@ async function desenharExplorar() {
     <div class="kpi"><div class="titulo">Voos</div><div class="valor">${fmtInt(t.voos)}</div>
       <div class="detalhe">${fmtPct(100 * t.atrasados_15min / (t.voos || 1), 1)} &gt; 15 min · ${fmtPct(100 * t.cancelados / (t.voos || 1), 2)} cancelados</div></div>
     <div class="kpi"><div class="titulo">Passageiros afetados</div><div class="valor">${fmtCurto(t.pax_afetados || 0)}</div>
-      <div class="detalhe">${fmtCurto(t.pax_hospedagem || 0)} com direito a hospedagem</div></div>
+      <div class="detalhe" title="Atraso > 4 h ou cancelamento com partida entre 21h e 6h (hora local). Inclui moradores da cidade, que recebem só transporte.">${fmtCurto(t.pax_hospedagem || 0)} com pernoite (hotel ou transporte)</div></div>
     <div class="kpi estimado"><div class="titulo">Custo da companhia <span class="selo-est">estimativa</span></div><div class="valor">${fmtReais(t.custo_cia || 0)}</div>
       <div class="detalhe">cenário ${cenarioTxt} · ${estado.nivel === "realista" ? "realista" : "obrigação legal"}</div></div>
     <div class="kpi destaque"><div class="titulo">Economia com a Acolhe</div><div class="valor">${fmtReais((t.custo_cia || 0) - (t.custo_acolhe || 0))}</div>
