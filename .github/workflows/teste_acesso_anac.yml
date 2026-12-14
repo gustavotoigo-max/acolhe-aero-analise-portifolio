@@ -1,21 +1,27 @@
-# Teste único: os portais da ANAC respondem a partir dos servidores do GitHub?
+# Teste único: formato das listagens da ANAC vistas do GitHub
 name: Teste de acesso aos portais da ANAC
 on:
   push:
     branches: [claude/project-thread-2miw6x]
-  workflow_dispatch:
 jobs:
   testar:
     runs-on: ubuntu-latest
     steps:
-      - name: Testar cada portal
-        run: |
-          for url in \
-            "https://sistemas.anac.gov.br/dadosabertos/Voos%20e%20opera%C3%A7%C3%B5es%20a%C3%A9reas/Voo%20Regular%20Ativo%20(VRA)/2025/" \
-            "https://sistemas.anac.gov.br/dadosabertos/Voos%20e%20opera%C3%A7%C3%B5es%20a%C3%A9reas/Dados%20do%20consumidor.gov/" \
-            "https://sistemas.anac.gov.br/dadosabertos/Aerodromos/" \
-            "https://sas.anac.gov.br/sas/downloads/view/frmDownload.aspx" ; do
-            echo "== $url"
-            curl -sS -o /tmp/p.html -w "HTTP %{http_code}  tempo %{time_total}s  bytes %{size_download}\n" -A "Mozilla/5.0" --max-time 60 "$url" || echo "FALHOU"
-            head -c 300 /tmp/p.html | tr -d '\r' ; echo
-          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: |
+          B="https://sistemas.anac.gov.br/dadosabertos/Voos%20e%20opera%C3%A7%C3%B5es%20a%C3%A9reas/"
+          curl -s -A Mozilla/5.0 "${B}Voo%20Regular%20Ativo%20(VRA)/2025/" | head -c 1500; echo; echo =====
+          curl -s -A Mozilla/5.0 "${B}Dados%20do%20consumidor.gov/" | head -c 2800; echo; echo =====
+          curl -sI -A Mozilla/5.0 "${B}Dados%20Estat%C3%ADsticos%20do%20Transporte%20A%C3%A9reo/Dados_Estatisticos.csv"; echo =====
+          curl -sI -A Mozilla/5.0 "https://sistemas.anac.gov.br/dadosabertos/Aerodromos/Aer%C3%B3dromos%20P%C3%BAblicos/Lista%20de%20aer%C3%B3dromos%20p%C3%BAblicos/AerodromosPublicos.csv"; echo =====
+          cd scripts && python - <<'PY'
+          import baixar_bases_anac as b
+          base, arqs = b.datasas_listar("Microdados", 2025)
+          print(arqs[:3])
+          p = None
+          import re
+          # imprime o texto das linhas
+          with b.abrir(b.URL_DATASAS) as r: pass
+          PY
