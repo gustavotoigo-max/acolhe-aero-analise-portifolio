@@ -134,12 +134,16 @@ def fontes_datasas(tema, base, escolher_pasta):
         bb.ler_pagina = original
 
     fontes = []
-    for texto, _ in espiado.get("linhas", []):
-        achado = re.search(r"([\w\-]+\.(?:zip|csv|txt))\s+(\d{2}/\d{2}/\d{4} [\d:]+)\s+([\d.,]+)\s*Mb",
-                           texto, re.IGNORECASE)
-        if not achado:
+    linhas = espiado.get("linhas", [])
+    if os.environ.get("VIGIA_DEPURAR"):
+        print("   linhas do DataSAS:", linhas[:3])
+    for texto, _ in linhas:
+        nome = re.search(r"[\w\-]+\.(?:zip|csv|txt)", texto, re.IGNORECASE)
+        mb = re.search(r"([\d.,]+)\s*Mb", texto, re.IGNORECASE)
+        if not nome or not mb:
             continue
-        nome, data, mb = achado.group(1).upper(), achado.group(2), achado.group(3)
+        data = re.search(r"\d{1,2}/\d{1,2}/\d{4}[ \d:]*", texto)
+        nome, data, mb = nome.group(0).upper(), (data.group(0).strip() if data else ""), mb.group(1)
         pasta = escolher_pasta(nome)
         if pasta is None:
             continue
