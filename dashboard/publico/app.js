@@ -339,10 +339,30 @@ function atualizarPontes() {
 const PROXIMA = { inicio: "1 · O problema", problema: "Quem gera esse custo?", companhias: "Onde isso acontece?", aeroportos: "Em que horário?",
   horarios: "O passageiro sente?", reclamacoes: "Como reduzir o custo?", economia: "Conclusão", conclusao: "Explorar voos", explorar: "Premissas" };
 
+// Título curto em cima; o resto da frase vai para a nota de pé da aba.
+//   "A Latam é quem mais gasta...; a maior taxa é da Azul"
+//      título  = antes do primeiro ";"      nota de pé = depois do ";"
+// A aba Conclusão continua recebendo a frase inteira.
 const titulo = (id, html) => {
-  document.getElementById(id).innerHTML = html;
+  const corte = id === "h-conclusao" ? -1 : html.search(/(?<!&[a-z]+); /);   // Conclusão: frase inteira no título; "&gt; " não conta
+  document.getElementById(id).innerHTML = corte > 0 ? html.slice(0, corte) : html;
+  const detalhe = document.getElementById("d-" + id.slice(2));
+  if (detalhe) { const resto = corte > 0 ? html.slice(corte + 2) : ""; detalhe.innerHTML = resto ? resto.charAt(0).toUpperCase() + resto.slice(1) + "." : ""; }
   if (RESPOSTA_DE[id]) document.getElementById(RESPOSTA_DE[id]).innerHTML = html;
 };
+/** Leva o subtítulo e a linha de ligação de cada aba da história para uma nota no pé da aba. */
+function montarNotasDePe() {
+  document.querySelectorAll("section.aba").forEach((sec) => {
+    const h = sec.querySelector(".cabeca h2[id^='h-']");
+    if (!h) return;
+    const nota = document.createElement("div");
+    nota.className = "nota-pe";
+    const detalhe = document.createElement("p");
+    detalhe.id = "d-" + h.id.slice(2);
+    nota.append(detalhe, ...sec.querySelectorAll(".cabeca .lead, .cabeca .ponte"));
+    sec.append(nota);
+  });
+}
 const nomeCia = () => (estado.empresa ? "a " + NOME_EMPRESA[estado.empresa] : "as três companhias");
 // Frases-conclusão: pedaços que mudam com os filtros
 const nivelCurto = () => (estado.nivel === "realista" ? "realista" : "obrigação legal");
@@ -492,7 +512,7 @@ async function desenharCompanhias() {
     historia.cia = `a ${m.empresa_nome} é quem mais gasta: <b>${fmtReais(m.custo_provavel)}</b> (${fmtPct(100 * m.custo_provavel / totalCusto, 0)} do custo)`;
   }
   // pontualidade ANAC (> 15 min) fica só como nota: é o número da imprensa, mas não gera custo
-  document.getElementById("lead-companhias").innerHTML = `Mesma régua da aba 1: atraso de 2 a 4 h, acima de 4 h e cancelado · `
+  document.getElementById("lead-companhias").innerHTML = `Mesma régua da aba 1 · `
     + `<span title="Atraso > 15 min é a pontualidade divulgada pela ANAC e pela imprensa; não gera obrigação de assistência">pontualidade ANAC (&gt; 15 min, não gera custo): `
     + r.ano.map((l) => `${l.empresa_nome} ${fmtPct(l.taxa_atrasados_15min, 1)}`).join(" · ") + "</span>";
 
@@ -1020,6 +1040,7 @@ document.addEventListener("keydown", (e) => {
 mostrarAba(abaAtual);
 
 async function iniciar() {
+  montarNotasDePe();
   // espera a fonte Nunito Sans (até 2 s): o Chart.js mede os rótulos com ela.
   // Sem internet, segue com Calibri/Arial.
   await Promise.race([

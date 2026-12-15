@@ -332,3 +332,12 @@ tr:hover td { background: var(--creme-claro); }
 
 /* Pergunta curta da aba, discreta, acima do título-conclusão */
 .cabeca .pergunta { margin: 0 0 1px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--teal); }
+
+/* Nota de pé da aba: detalhe da conclusão, régua e ligação com a aba anterior (texto pequeno, fora do caminho) */
+.nota-pe { border-top: 1px solid #E3E8EF; padding-top: 5px; display: flex; flex-wrap: wrap; column-gap: 14px; row-gap: 1px; font-size: .78rem; color: #5A6B80; }
+.nota-pe p { margin: 0; font-size: inherit; }
+.nota-pe p:empty { display: none; }
+.nota-pe .lead { color: #7A8798; }
+.cabeca h2 { font-size: 1.5rem; }
+@media (max-height: 800px) { .cabeca h2 { font-size: 1.3rem; } }
+.nota-pe em { font-style: normal; font-weight: 700; color: var(--marinho); }
