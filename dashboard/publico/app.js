@@ -332,7 +332,7 @@ const PONTES = {
 function atualizarPontes() {
   for (const [aba, f] of Object.entries(PONTES)) {
     const el = document.getElementById("ponte-" + aba), p = f();
-    if (el && p) el.innerHTML = `↩ ${p[0]}. <span class="agora">Agora: ${p[1]}</span>`;
+    if (el && p) el.innerHTML = `↩ ${p[0]}.`;
   }
 }
 // Texto do botão "próximo": a pergunta da próxima aba
@@ -492,7 +492,7 @@ async function desenharCompanhias() {
     historia.cia = `a ${m.empresa_nome} é quem mais gasta: <b>${fmtReais(m.custo_provavel)}</b> (${fmtPct(100 * m.custo_provavel / totalCusto, 0)} do custo)`;
   }
   // pontualidade ANAC (> 15 min) fica só como nota: é o número da imprensa, mas não gera custo
-  document.getElementById("lead-companhias").innerHTML = `Pergunta 2 · mesma régua da aba 1: atraso de 2 a 4 h, acima de 4 h e cancelado · `
+  document.getElementById("lead-companhias").innerHTML = `Mesma régua da aba 1: atraso de 2 a 4 h, acima de 4 h e cancelado · `
     + `<span title="Atraso > 15 min é a pontualidade divulgada pela ANAC e pela imprensa; não gera obrigação de assistência">pontualidade ANAC (&gt; 15 min, não gera custo): `
     + r.ano.map((l) => `${l.empresa_nome} ${fmtPct(l.taxa_atrasados_15min, 1)}`).join(" · ") + "</span>";
 

@@ -329,3 +329,6 @@ tr:hover td { background: var(--creme-claro); }
 .ponte b { color: var(--marinho); }
 .ponte .agora { color: var(--teal); font-weight: 700; }
 .rodape .nav#proximo { max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Pergunta curta da aba, discreta, acima do título-conclusão */
+.cabeca .pergunta { margin: 0 0 1px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--teal); }

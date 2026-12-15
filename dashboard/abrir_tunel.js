@@ -76,14 +76,31 @@ async function gravarEndereco(token, endereco) {
   if (!resp.ok) throw new Error(`GitHub respondeu ${resp.status}: ${(await resp.text()).slice(0, 200)}`);
 }
 
+/** Se o cloudflared fechar com erro: mostra o que ele disse e a causa provável, em português. */
+function explicarErro(texto) {
+  console.log("\n----- o que o cloudflared disse (últimas linhas) -----");
+  console.log(texto || "(nada)");
+  console.log("------------------------------------------------------\n");
+  const casos = [
+    [/429|Too Many Requests|rate limit/i, "A Cloudflare limitou pedidos de túnel rápido por alguns minutos. Espere uns 10 minutos e tente de novo."],
+    [/no such host|lookup|dial tcp|i\/o timeout|connection refused|failed to request quick Tunnel/i, "O cloudflared não conseguiu falar com a Cloudflare (internet, antivírus/firewall ou rede da empresa bloqueando). Teste em outra rede ou libere o cloudflared no firewall."],
+    [/config(uration)? file.*(exists|found)|not supported.*config/i, "Existe um config.yml do cloudflared (pasta C:\\Users\\<você>\\.cloudflared). O túnel rápido não funciona com ele: renomeie esse arquivo para config_antigo.yml e abra de novo."],
+    [/flag provided but not defined|unknown flag|Incorrect Usage/i, "Versão antiga do cloudflared. Atualize: winget upgrade Cloudflare.cloudflared"],
+  ];
+  const caso = casos.find(([re]) => re.test(texto));
+  console.log(caso ? "Causa provável: " + caso[1] : "Copie as linhas acima e mande para o Claude.");
+}
+
 async function main() {
   const token = await obterToken();
   console.log(`Abrindo o túnel para http://127.0.0.1:${PORTA} (o 2_iniciar_dashboard.bat precisa estar aberto)...\n`);
   const tunel = spawn("cloudflared", ["tunnel", "--url", `http://127.0.0.1:${PORTA}`], { stdio: ["ignore", "pipe", "pipe"] });
   let avisado = false;
+  const log = [];          // últimas linhas do cloudflared: mostradas se ele fechar com erro
 
   // O cloudflared escreve o endereço no meio do log: procuramos https://....trycloudflare.com
   const ler = async (pedaco) => {
+    for (const linha of String(pedaco).split(/\r?\n/)) if (linha.trim()) { log.push(linha); if (log.length > 25) log.shift(); }
     const achou = String(pedaco).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
     if (!achou || avisado) return;
     avisado = true;
@@ -102,7 +119,11 @@ async function main() {
   tunel.stdout.on("data", ler);
   tunel.stderr.on("data", ler);
   tunel.on("error", (e) => { console.error("✘ Não achei o cloudflared:", e.message); process.exit(1); });
-  tunel.on("exit", (codigo) => { console.log("Túnel fechado (código " + codigo + ")."); process.exit(0); });
+  tunel.on("exit", (codigo) => {
+    console.log("Túnel fechado (código " + codigo + ").");
+    if (codigo) explicarErro(log.join("\n"));
+    process.exit(0);
+  });
 
   // Ctrl + C: apaga o endereço no GitHub antes de sair
   process.on("SIGINT", async () => {
