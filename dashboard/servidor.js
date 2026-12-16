@@ -204,7 +204,7 @@ function registrarRotas(app) {
     const pre = nivel === "realista" ? "_real" : "";   // cia_real_total_provavel × cia_total_provavel
     const f = filtroEmpresa(empresa);
     const [t] = await q(
-      `SELECT SUM(voos_programados) AS voos_programados, SUM(pax_transportados) AS pax_transportados,
+      `SELECT SUM(voos_programados) AS voos_programados, SUM(voos_realizados) AS voos_realizados, SUM(pax_transportados) AS pax_transportados,
               SUM(pax_afetados) AS pax_afetados, SUM(pax_estimados) AS pax_estimados,
               SUM(voos_2h_4h) AS voos_2h_4h, SUM(voos_acima_4h) AS voos_acima_4h, SUM(voos_cancelados) AS voos_cancelados,
               SUM(cia${pre}_total_piso) AS custo_piso, SUM(cia${pre}_total_provavel) AS custo_provavel,
@@ -221,7 +221,7 @@ function registrarRotas(app) {
         GROUP BY segmento`, [...f.valores, nivel]);
     // As mesmas contas separadas por companhia (modo "Comparar" do dashboard)
     const porEmpresa = await q(
-      `SELECT empresa, empresa_nome, voos_programados, pax_transportados, pax_afetados, pax_estimados,
+      `SELECT empresa, empresa_nome, voos_programados, voos_realizados, pax_transportados, pax_afetados, pax_estimados,
               voos_2h_4h, voos_acima_4h, voos_cancelados,
               cia${pre}_total_piso AS custo_piso, cia${pre}_total_provavel AS custo_provavel,
               cia${pre}_total_teto AS custo_teto, acolhe${pre}_total_provavel AS acolhe_provavel

@@ -387,6 +387,12 @@ document.addEventListener("mousemove", (e) => {
 // BLOCO 1 - números grandes (pergunta 1)
 // ---------------------------------------------------------------------------
 async function desenharResumo() {
+  // Média de passageiros por voo:
+  //   geral        = passageiros transportados ÷ voos realizados (cancelado não leva ninguém)
+  //   voo afetado  = passageiros afetados ÷ (voos 2-4 h + > 4 h + cancelados)
+  // (afetados ÷ voos programados NÃO é média: mistura voos com e sem problema)
+  const paxPorVoo = (x) => x.pax_transportados / x.voos_realizados;
+  const paxPorVooAfetado = (x) => x.pax_afetados / (Number(x.voos_2h_4h) + Number(x.voos_acima_4h) + Number(x.voos_cancelados));
   const r = await buscar("/api/resumo", { empresa: estado.empresa, nivel: estado.nivel });
   const t = r.total;
   const economia = t.custo_provavel - t.acolhe_provavel;
@@ -401,6 +407,8 @@ async function desenharResumo() {
     <div class="kpi"><div class="titulo">Passageiros afetados (&gt; 2 h ou cancelado)</div><div class="valor">${fmtCurto(t.pax_afetados)}</div>
       <div class="detalhe">${fmtPct(100 * t.pax_afetados / t.pax_transportados, 2)} dos ${fmtCurto(t.pax_transportados)} transportados ·
       <span class="selo-est">${fmtPct(100 * t.pax_estimados / t.pax_afetados, 0)} estimados</span></div></div>
+    <div class="kpi"><div class="titulo">Passageiros por voo (média)</div><div class="valor">${fmtInt(paxPorVoo(t))}</div>
+      <div class="detalhe">transportados ÷ voos realizados · no voo afetado: ${fmtInt(paxPorVooAfetado(t))}</div></div>
     <div class="kpi estimado"><div class="titulo">Custo da companhia por ano <span class="selo-est">estimativa</span></div>
       <div class="valor">${fmtReais(t.custo_provavel)}</div>
       <div class="detalhe">faixa ${fmtReais(t.custo_piso)} a ${fmtReais(t.custo_teto)} · ${nivelTxt}</div></div>
@@ -425,8 +433,9 @@ async function desenharResumo() {
     const caixas = document.querySelectorAll("#kpis .kpi");
     caixas[0].insertAdjacentHTML("beforeend", linha((p) => fmtCurto(p.voos_programados)));
     caixas[1].insertAdjacentHTML("beforeend", linha((p) => fmtPct(100 * p.pax_afetados / p.pax_transportados, 2)));
-    caixas[2].insertAdjacentHTML("beforeend", linha((p) => fmtReais(p.custo_provavel)));
-    caixas[3].insertAdjacentHTML("beforeend", linha((p) => fmtReais(p.custo_provavel - p.acolhe_provavel)));
+    caixas[2].insertAdjacentHTML("beforeend", linha((p) => fmtInt(paxPorVoo(p))));
+    caixas[3].insertAdjacentHTML("beforeend", linha((p) => fmtReais(p.custo_provavel)));
+    caixas[4].insertAdjacentHTML("beforeend", linha((p) => fmtReais(p.custo_provavel - p.acolhe_provavel)));
   }
 
   // Voos que geraram obrigação (fato medido no VRA): colunas verticais
