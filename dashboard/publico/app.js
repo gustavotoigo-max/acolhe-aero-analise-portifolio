@@ -387,12 +387,8 @@ document.addEventListener("mousemove", (e) => {
 // BLOCO 1 - números grandes (pergunta 1)
 // ---------------------------------------------------------------------------
 async function desenharResumo() {
-  // Média de passageiros por voo:
-  //   geral        = passageiros transportados ÷ voos realizados (cancelado não leva ninguém)
-  //   voo afetado  = passageiros afetados ÷ (voos 2-4 h + > 4 h + cancelados)
-  // (afetados ÷ voos programados NÃO é média: mistura voos com e sem problema)
+  // Média de passageiros por voo = passageiros transportados ÷ voos realizados (cancelado não leva ninguém)
   const paxPorVoo = (x) => x.pax_transportados / x.voos_realizados;
-  const paxPorVooAfetado = (x) => x.pax_afetados / (Number(x.voos_2h_4h) + Number(x.voos_acima_4h) + Number(x.voos_cancelados));
   const r = await buscar("/api/resumo", { empresa: estado.empresa, nivel: estado.nivel });
   const t = r.total;
   const economia = t.custo_provavel - t.acolhe_provavel;
@@ -407,8 +403,7 @@ async function desenharResumo() {
     <div class="kpi"><div class="titulo">Passageiros afetados (&gt; 2 h ou cancelado)</div><div class="valor">${fmtCurto(t.pax_afetados)}</div>
       <div class="detalhe">${fmtPct(100 * t.pax_afetados / t.pax_transportados, 2)} dos ${fmtCurto(t.pax_transportados)} transportados ·
       <span class="selo-est">${fmtPct(100 * t.pax_estimados / t.pax_afetados, 0)} estimados</span></div></div>
-    <div class="kpi"><div class="titulo">Passageiros por voo (média)</div><div class="valor">${fmtInt(paxPorVoo(t))}</div>
-      <div class="detalhe">transportados ÷ voos realizados · no voo afetado: ${fmtInt(paxPorVooAfetado(t))}</div></div>
+    <div class="kpi"><div class="titulo">Passageiros por voo (média)</div><div class="valor">${fmtInt(paxPorVoo(t))}</div></div>
     <div class="kpi estimado"><div class="titulo">Custo da companhia por ano <span class="selo-est">estimativa</span></div>
       <div class="valor">${fmtReais(t.custo_provavel)}</div>
       <div class="detalhe">faixa ${fmtReais(t.custo_piso)} a ${fmtReais(t.custo_teto)} · ${nivelTxt}</div></div>
