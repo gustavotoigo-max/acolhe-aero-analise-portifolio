@@ -676,21 +676,25 @@ async function desenharSegmentos() {
 // ---------------------------------------------------------------------------
 function desenharEconomiaSegmentos(r) {
   const ordem = ["alimentacao", "hospedagem", "realocacao"];
-  const rot = ["Alimentação", "Hospedagem", "Realocação"];
+  const rot = ["Alimentação", "Hospedagem", "Realocação", "Total"];   // "Total" = soma dos 3 tipos (é o número do título)
+  const soma = (lista, campo) => lista.reduce((a, x) => a + Number(x[campo] || 0), 0);
   if (estado.comparar) {
     // as 3 companhias lado a lado: economia provável com a Acolhe em cada tipo de gasto
     document.getElementById("tit-q4").innerHTML = 'Economia com a Acolhe por tipo de gasto, cenário provável <span class="selo-est">estimativa</span>';
     legendaCias("leg-q4");
-    const valor = (k, e) => (r.segmentos_empresa.find((x) => x.empresa === e && x.segmento === k) || {}).economia_provavel;
+    const linhasCia = (e) => r.segmentos_empresa.filter((x) => x.empresa === e && ordem.includes(x.segmento));
+    const valor = (k, e) => (k === "total" ? soma(linhasCia(e), "economia_provavel")
+      : (r.segmentos_empresa.find((x) => x.empresa === e && x.segmento === k) || {}).economia_provavel);
     grafico("g-q4", {
       type: "bar",
-      data: { labels: rot, datasets: seriesBarras(ordem, valor) },
+      data: { labels: rot, datasets: seriesBarras([...ordem, "total"], valor) },
       options: {
         layout: { padding: { top: 18 } },
         scales: { y: { beginAtZero: true, grid: { color: "#EEF1F5" }, ticks: { callback: (v) => fmtCurto(v) } }, x: { grid: { display: false } } },
         plugins: {
           rotulosNaBarra: { formatar: (v) => fmtCurto(v) },
-          tooltip: { callbacks: { label: (c) => { const e = EMPRESAS[c.datasetIndex]; const x = r.segmentos_empresa.find((y) => y.empresa === e && y.segmento === ordem[c.dataIndex]); return [` ${NOME_EMPRESA[e]}: economia ${fmtReais(c.raw)}`, ` custo sozinha ${fmtReais(x.cia_provavel)} → com Acolhe ${fmtReais(x.acolhe_provavel)}`]; } } },
+          tooltip: { callbacks: { label: (c) => { const e = EMPRESAS[c.datasetIndex]; const k = ordem[c.dataIndex]; const x = k ? r.segmentos_empresa.find((y) => y.empresa === e && y.segmento === k)
+            : { cia_provavel: soma(linhasCia(e), "cia_provavel"), acolhe_provavel: soma(linhasCia(e), "acolhe_provavel") }; return [` ${NOME_EMPRESA[e]}: economia ${fmtReais(c.raw)}`, ` custo sozinha ${fmtReais(x.cia_provavel)} → com Acolhe ${fmtReais(x.acolhe_provavel)}`]; } } },
         },
       },
     });
@@ -701,6 +705,7 @@ function desenharEconomiaSegmentos(r) {
   const corCia = estado.empresa ? COR_EMPRESA[estado.empresa] : COR_CIA;
   document.getElementById("tit-q4").innerHTML = `Custo ${estado.empresa ? "da " + cia : "das três companhias"} por tipo de gasto, cenário provável <span class="selo-est">estimativa</span>`;
   const s = ordem.map((k) => r.segmentos.find((x) => x.segmento === k) || {});
+  s.push({ cia_provavel: soma(s, "cia_provavel"), acolhe_provavel: soma(s, "acolhe_provavel"), cia_piso: soma(s, "cia_piso"), cia_teto: soma(s, "cia_teto") });
   legenda("leg-q4", [[`${cia} sozinha`, corCia], ["Com a Acolhe Aero", COR_ACOLHE]]);
   grafico("g-q4", {
     type: "bar",
@@ -715,7 +720,7 @@ function desenharEconomiaSegmentos(r) {
       layout: { padding: { top: 18 } },
       scales: { y: { beginAtZero: true, grid: { color: "#EEF1F5" }, ticks: { callback: (v) => fmtCurto(v) } }, x: { grid: { display: false } } },
       plugins: {
-        rotulosNaBarra: { formatar: (v) => fmtReais(v) },
+        rotulosNaBarra: { formatar: (v) => fmtCurto(v) },
         tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtReais(c.raw)} (faixa da cia: ${fmtReais(s[c.dataIndex].cia_piso)} a ${fmtReais(s[c.dataIndex].cia_teto)})` } },
       },
     },
