@@ -88,7 +88,7 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 1600px; margin: 0 auto; p
 /* layouts de cada aba (grade que preenche a altura disponível) */
 .l-problema { grid-template-columns: 1.5fr 1fr; grid-template-rows: auto 1fr; }
 .l-problema > .kpis { grid-column: 1 / -1; }
-.l-companhias { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1.25fr; }
+.l-companhias { grid-template-columns: repeat(2, 1fr); grid-template-rows: 1fr 1.25fr; }
 .l-companhias > .larga { grid-column: 1 / -1; }
 .l-dois { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; min-height: 0; }
 #aba-premissas .l-dois { grid-template-columns: 1.25fr 1fr; }

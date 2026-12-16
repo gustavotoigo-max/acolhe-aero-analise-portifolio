@@ -493,18 +493,6 @@ async function desenharCompanhias() {
         tooltip: { callbacks: { label: (c) => ` ${fmtReais(c.raw)} (${fmtPct(100 * c.raw / totalCusto, 1)} do custo das três)` } } } },
   });
 
-  // 3) parte de cada cia nos voos × no custo: quem pesa mais do que o tamanho dela
-  legenda("leg-q6-parte", [["% dos voos programados", COR_CIA], ["% do custo", COR_BARRA]]);
-  grafico("g-q6-canc", {
-    type: "bar",
-    data: { labels: fx.map((l) => l.empresa_nome), datasets: [
-      { label: "% dos voos", data: fx.map((l) => 100 * l.voos_programados / totalVoos), ...estiloBarra(COR_CIA) },
-      { label: "% do custo", data: fx.map((l) => 100 * l.custo_provavel / totalCusto), ...estiloBarra(fx.map((l) => COR_EMPRESA[l.empresa] + apaga(l.empresa))) },
-    ] },
-    options: { layout: { padding: { top: 18 } }, scales: eixoPct,
-      plugins: { rotulosNaBarra: { formatar: (v) => fmtPct(v, 0) }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtPct(c.raw, 1)}` } } } },
-  });
-
   // Frase-conclusão: quem gera o custo (e a taxa na mesma régua)
   const porCusto = [...fx].sort((a, b) => b.custo_provavel - a.custo_provavel);
   const porTaxa = [...fx].sort((a, b) => taxa(b) - taxa(a));
