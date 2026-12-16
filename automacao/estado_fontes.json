@@ -1,13 +1,13 @@
 {
-  "atualizado_em": "2026-12-14 16:06 UTC",
+  "atualizado_em": "2026-12-16 07:37 UTC",
   "ano": 2025,
   "erros": [],
-  "ultima_novidade": null,
+  "ultima_novidade": "2026-12-16 07:37 UTC",
   "arquivos": {
     "aerodromos/AerodromosPublicos.csv": {
       "base": "Aeródromos",
-      "data_anac": "Sun, 15 Nov 2026 06:01:25 GMT",
-      "assinatura": "102277"
+      "data_anac": "Tue, 15 Dec 2026 06:01:38 GMT",
+      "assinatura": "102601"
     },
     "consumidor/consumidor_2025.csv": {
       "base": "Consumidor.gov",
